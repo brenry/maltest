@@ -1,0 +1,258 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Mallory in 3D: build in progress</title>
+<style>
+  :root {
+    --bg: oklch(99% 0.002 240); --surface: oklch(100% 0 0); --fg: oklch(18% 0.012 250);
+    --muted: oklch(54% 0.012 250); --border: oklch(92% 0.005 250); --accent: oklch(58% 0.18 255);
+    --stage: oklch(22% 0.03 320); --stage-hi: oklch(32% 0.035 320);
+    --font: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--bg); color: var(--fg); font: 16px/1.5 var(--font); }
+  main { max-width: 1120px; margin: 0 auto; padding: 20px 16px 28px; display: grid; gap: 14px; }
+  header { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+  h1 { font-size: 20px; letter-spacing: -0.02em; margin: 0; font-weight: 650; }
+  a { color: var(--fg); text-underline-offset: 3px; }
+  a:hover { text-decoration-thickness: 2px; }
+  .state { color: var(--muted); font-size: 13px; }
+  .stage { position: relative; border: 1px solid var(--border); border-radius: 12px; overflow: hidden; aspect-ratio: 16 / 10; max-height: 76vh; width: 100%;
+    background: radial-gradient(120% 90% at 50% 35%, var(--stage-hi), var(--stage)); touch-action: none; cursor: grab; }
+  .stage.drag { cursor: grabbing; }
+  canvas { display: block; width: 100%; height: 100%; }
+  .load { position: absolute; inset: 0; display: grid; place-content: center; gap: 10px; color: white; text-align: center; font-size: 15px; pointer-events: none; }
+  .load[hidden] { display: none; }
+  .bar { width: 220px; height: 4px; border-radius: 2px; background: oklch(100% 0 0 / 0.18); overflow: hidden; }
+  .bar i { display: block; height: 100%; width: 0; background: white; }
+  .hint { position: absolute; left: 14px; bottom: 12px; color: oklch(100% 0 0 / 0.78); font-size: 13px; pointer-events: none; }
+  .tools { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  .seg { display: inline-flex; border: 1px solid var(--border); border-radius: 999px; background: var(--surface); padding: 3px; gap: 2px; }
+  button { font: inherit; cursor: pointer; }
+  .seg button, .ghost { min-height: 44px; padding: 8px 16px; border-radius: 999px; border: 0; background: transparent; color: var(--fg); font-size: 15px; }
+  .seg button:hover, .ghost:hover { background: oklch(95% 0.005 250); }
+  .seg button[aria-pressed=true] { background: var(--fg); color: var(--bg); }
+  .ghost { border: 1px solid var(--border); background: var(--surface); }
+  .ghost[aria-pressed=true] { border-color: var(--fg); box-shadow: inset 0 0 0 1px var(--fg); }
+  button:focus-visible, a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .cols { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  .card { border: 1px solid var(--border); border-radius: 12px; background: var(--surface); padding: 14px 16px; }
+  h2 { font-size: 15px; margin: 0 0 6px; font-weight: 650; }
+  ul { margin: 0; padding-left: 18px; font-size: 15px; }
+  li { margin: 3px 0; }
+  .num { font-variant-numeric: tabular-nums; }
+  @media (max-width: 720px) { .cols { grid-template-columns: 1fr; } .stage { aspect-ratio: 4 / 5; } }
+  @media (prefers-reduced-motion: reduce) { .bar i { transition: none; } }
+</style>
+</head>
+<body>
+<main>
+  <header data-od-id="viewer-header">
+    <h1 data-od-id="viewer-title">Mallory in 3D: build in progress</h1>
+    <span class="state"><a href="./index.html" data-od-id="link-companion">Back to the companion page</a></span>
+  </header>
+
+  <div class="stage" id="stage" data-od-id="viewer-stage">
+    <canvas id="view" aria-label="Real-time 3D head of Mallory. Drag to turn it."></canvas>
+    <div class="load" id="load" data-od-id="viewer-loading"><span id="loadText">Loading the 3D head</span><div class="bar"><i id="loadBar"></i></div></div>
+    <div class="hint" id="hint" hidden>Drag to turn. Scroll or pinch to move closer.</div>
+  </div>
+
+  <div class="tools" data-od-id="viewer-tools">
+    <div class="seg" role="group" aria-label="What she does" data-od-id="motion-switch">
+      <button type="button" data-mode="clip" aria-pressed="true" data-od-id="mode-clip">Her real clip</button>
+      <button type="button" data-mode="smile" aria-pressed="false" data-od-id="mode-smile">Smile</button>
+      <button type="button" data-mode="jaw" aria-pressed="false" data-od-id="mode-jaw">Open mouth</button>
+      <button type="button" data-mode="blink" aria-pressed="false" data-od-id="mode-blink">Blink</button>
+      <button type="button" data-mode="still" aria-pressed="false" data-od-id="mode-still">Still</button>
+    </div>
+    <button type="button" class="ghost" id="spin" aria-pressed="false" data-od-id="turntable-toggle">Turntable</button>
+    <button type="button" class="ghost" id="wire" aria-pressed="false" data-od-id="mesh-toggle">Show mesh</button>
+    <span class="state num" id="stats" data-od-id="viewer-stats"></span>
+  </div>
+
+  <div class="cols">
+    <section class="card" data-od-id="status-built">
+      <h2>What is 3D here today</h2>
+      <ul id="built"><li>Loading</li></ul>
+    </section>
+    <section class="card" data-od-id="status-missing">
+      <h2>Not built yet</h2>
+      <ul id="missing"><li>Loading</li></ul>
+    </section>
+  </div>
+</main>
+
+<script type="module">
+import * as THREE from './vendor/three.module.min.js';
+import { GLTFLoader } from './vendor/GLTFLoader.js';
+
+const $ = (id) => document.getElementById(id);
+const RAD = Math.PI / 180;
+const stage = $('stage'), canvas = $('view');
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const q = new URLSearchParams(location.search);
+const SOURCES = [q.get('glb'), './pack3d/head/mallory.glb'].filter(Boolean);
+
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2));
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(30, 1.6, 0.02, 20);
+
+// orbit state: the camera circles the middle of her head
+const orbit = { yaw: 0, pitch: 0, dist: 0.62, target: new THREE.Vector3(0, 0.12, 0.02), yawMax: 150, pitchMax: 35, min: 0.34, max: 1.3 };
+function placeCamera() {
+  const cy = Math.cos(orbit.pitch * RAD), sy = Math.sin(orbit.pitch * RAD);
+  camera.position.set(orbit.target.x + orbit.dist * cy * Math.sin(orbit.yaw * RAD), orbit.target.y + orbit.dist * sy, orbit.target.z + orbit.dist * cy * Math.cos(orbit.yaw * RAD));
+  camera.lookAt(orbit.target);
+}
+function fit() {
+  const w = stage.clientWidth, h = stage.clientHeight;
+  renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix();
+}
+new ResizeObserver(fit).observe(stage); fit(); placeCamera();
+
+// pointer orbit (one pointer turns, two pinch), wheel zoom
+const pts = new Map(); let pinch = 0, touched = false;
+stage.addEventListener('pointerdown', (e) => { stage.setPointerCapture(e.pointerId); pts.set(e.pointerId, [e.clientX, e.clientY]); stage.classList.add('drag'); touched = true; setSpin(false); });
+stage.addEventListener('pointermove', (e) => {
+  const p = pts.get(e.pointerId); if (!p) return;
+  if (pts.size === 1) {
+    orbit.yaw = Math.max(-orbit.yawMax, Math.min(orbit.yawMax, orbit.yaw - (e.clientX - p[0]) * 0.35));
+    orbit.pitch = Math.max(-orbit.pitchMax, Math.min(orbit.pitchMax, orbit.pitch + (e.clientY - p[1]) * 0.25));
+  }
+  pts.set(e.pointerId, [e.clientX, e.clientY]);
+  if (pts.size === 2) { const [a, b] = [...pts.values()]; const d = Math.hypot(a[0] - b[0], a[1] - b[1]); if (pinch) zoom(pinch / d); pinch = d; }
+});
+const up = (e) => { pts.delete(e.pointerId); pinch = 0; if (!pts.size) stage.classList.remove('drag'); };
+stage.addEventListener('pointerup', up); stage.addEventListener('pointercancel', up);
+function zoom(f) { orbit.dist = Math.max(orbit.min, Math.min(orbit.max, orbit.dist * f)); }
+stage.addEventListener('wheel', (e) => { e.preventDefault(); zoom(Math.exp(e.deltaY * 0.0012)); }, { passive: false });
+
+// ---- the model
+let morphMeshes = [], head = null, headRest = null, neck = null, neckRest = null, jaw = null, tris = 0, morphNames = [], restW = {}, info = null, clip = null;
+const has = (n) => morphNames.includes(n);
+
+async function firstGlb() {
+  const loader = new GLTFLoader(); let lastErr;
+  for (const url of SOURCES) {
+    try {
+      return [await new Promise((ok, bad) => loader.load(url, ok, (ev) => { if (ev.total) $('loadBar').style.width = (100 * ev.loaded / ev.total).toFixed(1) + '%'; }, bad)), url];
+    } catch (e) { lastErr = e; }
+  }
+  throw lastErr || new Error('no model');
+}
+const json = (u) => fetch(u).then((r) => (r.ok ? r.json() : null)).catch(() => null);
+
+async function boot() {
+  let gltf, url;
+  try { [gltf, url] = await firstGlb(); } catch (e) { $('loadText').textContent = 'The 3D head could not be loaded.'; $('loadBar').parentNode.hidden = true; return; }
+  scene.add(gltf.scene);
+  gltf.scene.traverse((o) => {
+    if (o.isMesh) {
+      o.frustumCulled = false;
+      const g = o.geometry; tris += (g.index ? g.index.count : g.attributes.position.count) / 3;
+      if (o.morphTargetDictionary) { morphMeshes.push(o); for (const n of Object.keys(o.morphTargetDictionary)) if (!morphNames.includes(n)) morphNames.push(n); }
+    }
+    if (o.isBone || o.type === 'Object3D') { if (o.name === 'Head') head = o; if (o.name === 'Neck') neck = o; if (o.name === 'Jaw') jaw = o; }
+  });
+  if (head) headRest = head.quaternion.clone();
+  if (neck) neckRest = neck.quaternion.clone();
+  const box = new THREE.Box3().setFromObject(gltf.scene); const c = box.getCenter(new THREE.Vector3()); const s = box.getSize(new THREE.Vector3());
+  orbit.target.copy(c); orbit.dist = Math.max(0.4, Math.max(s.x, s.y) * 2.35); orbit.min = orbit.dist * 0.5; orbit.max = orbit.dist * 2.2; placeCamera();
+  const base = url.replace(/[^/]*$/, '');
+  [info, clip] = await Promise.all([json(base + 'head3d.json'), json('./pack3d/perf/capture.json')]);
+  restW = (info && info.rest && info.rest.weights) || {};
+  if (!clip || !clip.frames || morphNames.length < 20) setMode(has('mouthSmileLeft') || has('mouthSmile') ? 'smile' : 'still', true);
+  $('load').hidden = true; $('hint').hidden = false;
+  report(gltf, s);
+  requestAnimationFrame(frame);
+}
+
+function report(gltf, size) {
+  const names = []; gltf.scene.traverse((o) => { if (o.isMesh) names.push(o.name); });
+  const bones = []; gltf.scene.traverse((o) => { if (o.isBone) bones.push(o.name); });
+  const partsHave = (re) => names.some((n) => re.test(n));
+  const built = [
+    'A full head mesh, fitted to her face from the tracked frames of her real clip: ' + Math.round(tris).toLocaleString('en') + ' triangles, drawn live by WebGL',
+    morphNames.length + ' face shapes (blendshapes) that move the mesh itself',
+    bones.length ? 'A skeleton: ' + bones.join(', ') : null,
+    partsHave(/teeth/i) ? 'Teeth, tongue and mouth interior as separate meshes' : null,
+    partsHave(/eye/i) ? 'Eyeballs as separate meshes' : null,
+    clip && clip.frames ? 'Her real clip as motion: head turn and ' + (clip.channels ? '52 face channels' : 'face channels') + ' on every one of its ' + clip.frames.length + ' frames' : null,
+  ].filter(Boolean);
+  const missing = [
+    partsHave(/hair/i) ? null : 'Hair: the head is bald in this build',
+    partsHave(/body|chest|shoulder|cloth/i) ? null : 'Neck, shoulders and clothes',
+    partsHave(/mic/i) ? null : 'Microphone and room as real 3D objects',
+    'Sharp skin texture: this one is a single low-resolution frame projected from the front, so the sides and back have no real picture',
+    'Her real teeth from the 720p stream: the teeth here are placeholders',
+    'Voice, microphone and brain are on the companion page, not wired to this head yet',
+  ].filter(Boolean);
+  $('built').innerHTML = built.map((t) => '<li>' + t + '</li>').join('');
+  $('missing').innerHTML = missing.map((t) => '<li>' + t + '</li>').join('');
+  $('stats').dataset.size = (size.y * 100).toFixed(0);
+}
+
+// ---- motion
+let mode = 'clip', spin = false, wire = false, t0 = performance.now();
+const w = {};                                             // morph weights for this frame
+function setMorphs() {
+  for (const m of morphMeshes) for (const [n, i] of Object.entries(m.morphTargetDictionary)) m.morphTargetInfluences[i] = Math.max(0, Math.min(1, w[n] || 0));
+}
+const lr = (n, v) => { if (has(n + 'Left')) { w[n + 'Left'] = v; w[n + 'Right'] = v; } else w[n] = v; };
+const e = new THREE.Euler(0, 0, 0, 'YXZ'), qd = new THREE.Quaternion();
+function turnHead(yaw, pitch, roll) {
+  if (!head) return;
+  e.set(-pitch * RAD * 0.6, yaw * RAD * 0.6, roll * RAD * 0.6); head.quaternion.copy(headRest).multiply(qd.setFromEuler(e));
+  if (neck) { e.set(-pitch * RAD * 0.4, yaw * RAD * 0.4, roll * RAD * 0.4); neck.quaternion.copy(neckRest).multiply(qd.setFromEuler(e)); }
+}
+function playClip(t) {
+  const F = clip.frames, n = F.length, fps = clip.fps || 30;
+  let x = (t * fps) % (2 * (n - 1)); if (x > n - 1) x = 2 * (n - 1) - x;          // forward then back, so there is no jump at the loop
+  const i = Math.floor(x), k = x - i, a = F[i], b = F[Math.min(n - 1, i + 1)];
+  for (const name of morphNames) { const va = a.bs[name], vb = b.bs[name]; if (va !== undefined) w[name] = va + (vb - va) * k; }
+  const open = ((a.mouth && a.mouth.open) || 0) + ((((b.mouth && b.mouth.open) || 0) - ((a.mouth && a.mouth.open) || 0)) * k);
+  if (has('jawOpen')) w.jawOpen = Math.max(w.jawOpen || 0, Math.min(1, open * 3.2));   // the tracker under-reads her jaw; her measured lip gap drives it
+  const r0 = (clip.rest && clip.rest.head && clip.rest.head.rot) || [0, 0, 0];
+  const r = [0, 1, 2].map((j) => a.head.rot[j] + (b.head.rot[j] - a.head.rot[j]) * k - r0[j]);
+  turnHead(r[0], r[1], r[2]);
+}
+function frame(now) {
+  requestAnimationFrame(frame);
+  const t = (now - t0) / 1000;
+  for (const k of Object.keys(w)) w[k] = 0;
+  const wave = 0.5 - 0.5 * Math.cos(t * 2.2);
+  if (mode === 'clip' && clip && clip.frames) playClip(reduce ? 0.4 : t);
+  else {
+    turnHead(0, 0, 0);
+    if (mode === 'smile') { lr('mouthSmile', wave); lr('cheekSquint', wave * 0.6); }
+    if (mode === 'jaw') w.jawOpen = wave;
+    if (mode === 'blink') lr('eyeBlink', Math.pow(wave, 3));
+  }
+  setMorphs();
+  if (spin && !reduce) orbit.yaw = 70 * Math.sin(t * 0.35);
+  placeCamera();
+  renderer.render(scene, camera);
+  if (((now / 500) | 0) !== frame.tick) { frame.tick = (now / 500) | 0; $('stats').textContent = Math.round(tris).toLocaleString('en') + ' triangles, ' + morphNames.length + ' face shapes'; }
+}
+function setMode(m, quiet) {
+  mode = m; if (!quiet) t0 = performance.now();
+  for (const b of document.querySelectorAll('[data-mode]')) b.setAttribute('aria-pressed', String(b.dataset.mode === m));
+}
+function setSpin(v) { spin = v; $('spin').setAttribute('aria-pressed', String(v)); }
+for (const b of document.querySelectorAll('[data-mode]')) b.addEventListener('click', () => setMode(b.dataset.mode));
+$('spin').addEventListener('click', () => setSpin(!spin));
+$('wire').addEventListener('click', () => {
+  wire = !wire; $('wire').setAttribute('aria-pressed', String(wire));
+  scene.traverse((o) => { if (o.isMesh) for (const m of [].concat(o.material)) m.wireframe = wire; });
+});
+window.malloryViewer = { orbit, setMode, get mode() { return mode; }, get morphNames() { return morphNames; }, w };
+boot();
+</script>
+</body>
+</html>

@@ -1,0 +1,908 @@
+{
+ "what": "Mallory web rig (task rig3d): the Blender head of mallory-blender/.work/bh (bh_build, fitted to her 149 tracked real frames, frame-14 projection texture) with 52 ARKit morphs, bones and the real webcam camera. Built by mallory-live/pipeline/route3d/route3d_rig.py (re-runnable post-process on a copy).",
+ "units": "metres, glTF axes (X = her left = viewer right, Y up, she faces +Z); camera looks down -Z",
+ "frame": [
+  1920,
+  1080
+ ],
+ "shown": [
+  0,
+  0,
+  1920,
+  1080
+ ],
+ "camera": {
+  "fov": 35.24459445733655,
+  "fovX": 58.90734545384189,
+  "position": [
+   0.0007,
+   0.1338,
+   0.95891
+  ],
+  "target": [
+   0.0007,
+   0.1338,
+   -0.04109
+  ],
+  "near": 0.05,
+  "far": 20,
+  "node": "Cam",
+  "note": "real webcam model (xfov 58.907 deg) with her head LEVEL facing the lens (build.json level); the real per-frame head poses are in poses (glTF head->camera matrices)"
+ },
+ "limits": {
+  "headYaw": 15,
+  "headPitch": 10,
+  "headRoll": 12,
+  "eyeYaw": 20,
+  "eyePitch": 12,
+  "chestTurn": 4,
+  "camera": 0.012,
+  "note": "degrees; her real clip covers yaw -4..11, pitch -6..7, roll 1..16 relative to the camera"
+ },
+ "nodes": [
+  "Root",
+  "Chest",
+  "Neck",
+  "Head",
+  "Jaw",
+  "EyeL",
+  "EyeR",
+  "ShoulderL",
+  "ShoulderR",
+  "Cam"
+ ],
+ "bones": {
+  "Root": {
+   "parent": null,
+   "head": [
+    0.0,
+    -0.36,
+    0.0
+   ]
+  },
+  "Chest": {
+   "parent": "Root",
+   "head": [
+    0.0,
+    -0.3,
+    -0.01
+   ]
+  },
+  "Neck": {
+   "parent": "Chest",
+   "head": [
+    0.0,
+    -0.1,
+    -0.01
+   ]
+  },
+  "Head": {
+   "parent": "Neck",
+   "head": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "Jaw": {
+   "parent": "Head",
+   "head": [
+    0.0,
+    0.1137,
+    0.0629
+   ]
+  },
+  "EyeL": {
+   "parent": "Head",
+   "head": [
+    0.0325,
+    0.1331,
+    0.0848
+   ]
+  },
+  "EyeR": {
+   "parent": "Head",
+   "head": [
+    -0.0311,
+    0.1345,
+    0.0841
+   ]
+  },
+  "ShoulderL": {
+   "parent": "Chest",
+   "head": [
+    0.02,
+    -0.12,
+    -0.01
+   ]
+  },
+  "ShoulderR": {
+   "parent": "Chest",
+   "head": [
+    -0.02,
+    -0.12,
+    -0.01
+   ]
+  }
+ },
+ "bonesNote": "Root > Chest > Neck > Head > (Jaw, EyeL, EyeR); Chest > ShoulderL, ShoulderR. Face skinned Head/Neck (smooth down the neck). Eyeballs rigid children of EyeL/EyeR. TeethLower + Tongue skinned to Jaw; the jawOpen/jawLeft/jawRight/jawForward MORPHS already rotate/shift them about the hinge, so do not also turn the Jaw bone for speech. No body mesh yet: Chest/Shoulder bones carry no vertices.",
+ "meshes": [
+  "Face",
+  "EyeballL",
+  "EyeballR",
+  "TeethUpper",
+  "TeethLower",
+  "Tongue",
+  "MouthInner"
+ ],
+ "morphConvention": "weight = raw MediaPipe score / scoreAtOne (weight 1 = her measured extreme). capture.json frames[].bs are rest-subtracted: raw = bs + rest.bsBaselineRaw.",
+ "morphs": [
+  {
+   "name": "browDownLeft",
+   "kind": "measured",
+   "scoreAtOne": 0.1452,
+   "source": "ridge regression of head-space landmark motion on MediaPipe scores, 149 real frames (360p clip); extreme at frame 0064",
+   "max_mm": 1.49
+  },
+  {
+   "name": "browDownRight",
+   "kind": "measured",
+   "scoreAtOne": 0.1452,
+   "source": "ridge regression of head-space landmark motion on MediaPipe scores, 149 real frames (360p clip); extreme at frame 0064",
+   "max_mm": 0.59
+  },
+  {
+   "name": "browInnerUp",
+   "kind": "measured",
+   "scoreAtOne": 0.7339,
+   "source": "ridge regression of head-space landmark motion on MediaPipe scores, 149 real frames (360p clip); extreme at frame 0043",
+   "max_mm": 6.55
+  },
+  {
+   "name": "browOuterUpLeft",
+   "kind": "measured",
+   "scoreAtOne": 0.8764,
+   "source": "ridge regression of head-space landmark motion on MediaPipe scores, 149 real frames (360p clip); extreme at frame 0043",
+   "max_mm": 4.07
+  },
+  {
+   "name": "browOuterUpRight",
+   "kind": "measured",
+   "scoreAtOne": 0.8764,
+   "source": "ridge regression of head-space landmark motion on MediaPipe scores, 149 real frames (360p clip); extreme at frame 0043",
+   "max_mm": 3.23
+  },
+  {
+   "name": "cheekPuff",
+   "kind": "estimated",
+   "scoreAtOne": 1.0,
+   "source": "anatomical estimate (her footage max score 0.002)",
+   "max_mm": 3.92
+  },
+  {
+   "name": "cheekSquintLeft",
+   "kind": "estimated",
+   "scoreAtOne": 1.0,
+   "source": "anatomical estimate (her footage max score 0.000)",
+   "max_mm": 2.22
+  },
+  {
+   "name": "cheekSquintRight",
+   "kind": "estimated",
+   "scoreAtOne": 1.0,
+   "source": "anatomical estimate (her footage max score 0.000)",
+   "max_mm": 2.18
+  },
+  {
+   "name": "eyeBlinkLeft",
+   "kind": "measured",
+   "scoreAtOne": 0.6922,
+   "source": "ridge regression of head-space landmark motion on MediaPipe scores, 149 real frames (360p clip); extreme at frame 0060",
+   "max_mm": 8.93,
+   "note": "measured blink field; upper lid completed to meet the lower lid (closes fully at 1)"
+  },
+  {
+   "name": "eyeBlinkRight",
+   "kind": "measured",
+   "scoreAtOne": 0.6922,
+   "source": "ridge regression of head-space landmark motion on MediaPipe scores, 149 real frames (360p clip); extreme at frame 0107",
+   "max_mm": 7.9,
+   "note": "measured blink field; upper lid completed to meet the lower lid (closes fully at 1)"
+  },
+  {
+   "name": "eyeLookDownLeft",
+   "kind": "measured",
+   "scoreAtOne": 0.8767,
+   "source": "ridge regression of head-space landmark motion on MediaPipe scores, 149 real frames (360p clip); extreme at frame 0060",
+   "max_mm": 2.98
+  },
+  {
+   "name": "eyeLookDownRight",
+   "kind": "measured",
+   "scoreAtOne": 0.8767,
+   "source": "ridge regression of head-space landmark motion on MediaPipe scores, 149 real frames (360p clip); extreme at frame 0060",
+   "max_mm": 3.94
+  },
+  {
+   "name": "eyeLookInLeft",
+   "kind": "measured",
+   "scoreAtOne": 0.9167,
+   "source": "ridge regression of head-space landmark motion on MediaPipe scores, 149 real frames (360p clip); extreme at frame 0028",
+   "max_mm": 6.19
+  },
+  {
+   "name": "eyeLookInRight",
+   "kind": "measured",
+   "scoreAtOne": 0.9167,
+   "source": "ridge regression of head-space landmark motion on MediaPipe scores, 149 real frames (360p clip); extreme at frame 0148",
+   "max_mm": 11.72
+  },
+  {
+   "name": "eyeLookOutLeft",
+   "kind": "measured",
+   "scoreAtOne": 0.9129,
+   "source": "ridge regression of head-space landmark motion on MediaPipe scores, 149 real frames (360p clip); extreme at frame 0148",
+   "max_mm": 5.1
+  },
+  {
+   "name": "eyeLookOutRight",
+   "kind": "measured",
+   "scoreAtOne": 0.9129,
+   "source": "ridge regression of head-space landmark motion on MediaPipe scores, 149 real frames (360p clip); extreme at frame 0053",
+   "max_mm": 7.72
+  },
+  {
+   "name": "eyeLookUpLeft",
+   "kind": "estimated",
+   "scoreAtOne": 1.0,
+   "source": "anatomical estimate (her footage max score 0.079)",
+   "max_mm": 1.26
+  },
+  {
+   "name": "eyeLookUpRight",
+   "kind": "estimated",
+   "scoreAtOne": 1.0,
+   "source": "anatomical estimate (her footage max score 0.066)",
+   "max_mm": 1.21
+  },
+  {
+   "name": "eyeSquintLeft",
+   "kind": "measured",
+   "scoreAtOne": 0.69,
+   "source": "ridge regression of head-space landmark motion on MediaPipe scores, 149 real frames (360p clip); extreme at frame 0064",
+   "max_mm": 5.91
+  },
+  {
+   "name": "eyeSquintRight",
+   "kind": "measured",
+   "scoreAtOne": 0.69,
+   "source": "ridge regression of head-space landmark motion on MediaPipe scores, 149 real frames (360p clip); extreme at frame 0096",
+   "max_mm": 5.2
+  },
+  {
+   "name": "eyeWideLeft",
+   "kind": "estimated",
+   "scoreAtOne": 1.0,
+   "source": "anatomical estimate (her footage max score 0.046)",
+   "max_mm": 1.72
+  },
+  {
+   "name": "eyeWideRight",
+   "kind": "estimated",
+   "scoreAtOne": 1.0,
+   "source": "anatomical estimate (her footage max score 0.091)",
+   "max_mm": 1.63
+  },
+  {
+   "name": "jawForward",
+   "kind": "estimated",
+   "scoreAtOne": 1.0,
+   "source": "anatomical estimate (her footage max score 0.005)",
+   "max_mm": 5.66
+  },
+  {
+   "name": "jawLeft",
+   "kind": "estimated",
+   "scoreAtOne": 1.0,
+   "source": "anatomical estimate (her footage max score 0.152)",
+   "max_mm": 5.66
+  },
+  {
+   "name": "jawOpen",
+   "kind": "measured",
+   "scoreAtOne": 0.2839,
+   "source": "ridge regression of head-space landmark motion on MediaPipe scores, 149 real frames (360p clip); extreme at frame 0117",
+   "max_mm": 8.69
+  },
+  {
+   "name": "jawRight",
+   "kind": "estimated",
+   "scoreAtOne": 1.0,
+   "source": "anatomical estimate (her footage max score 0.003)",
+   "max_mm": 5.66
+  },
+  {
+   "name": "mouthClose",
+   "kind": "estimated",
+   "scoreAtOne": 1.0,
+   "source": "lip part of her measured jawOpen reversed (clip max score 0.007); with jawOpen 1 the lips seal",
+   "max_mm": 4.82
+  },
+  {
+   "name": "mouthDimpleLeft",
+   "kind": "measured",
+   "scoreAtOne": 0.2368,
+   "source": "ridge regression of head-space landmark motion on MediaPipe scores, 149 real frames (360p clip); extreme at frame 0136",
+   "max_mm": 3.07
+  },
+  {
+   "name": "mouthDimpleRight",
+   "kind": "measured",
+   "scoreAtOne": 0.2368,
+   "source": "ridge regression of head-space landmark motion on MediaPipe scores, 149 real frames (360p clip); extreme at frame 0143",
+   "max_mm": 3.15
+  },
+  {
+   "name": "mouthFrownLeft",
+   "kind": "estimated",
+   "scoreAtOne": 1.0,
+   "source": "anatomical estimate (her footage max score 0.064)",
+   "max_mm": 3.09
+  },
+  {
+   "name": "mouthFrownRight",
+   "kind": "estimated",
+   "scoreAtOne": 1.0,
+   "source": "anatomical estimate (her footage max score 0.089)",
+   "max_mm": 3.08
+  },
+  {
+   "name": "mouthFunnel",
+   "kind": "estimated",
+   "scoreAtOne": 1.0,
+   "source": "anatomical estimate (her footage max score 0.098)",
+   "max_mm": 6.25
+  },
+  {
+   "name": "mouthLeft",
+   "kind": "estimated",
+   "scoreAtOne": 1.0,
+   "source": "anatomical estimate (her footage max score 0.064)",
+   "max_mm": 3.94
+  },
+  {
+   "name": "mouthLowerDownLeft",
+   "kind": "measured",
+   "scoreAtOne": 0.8906,
+   "source": "ridge regression of head-space landmark motion on MediaPipe scores, 149 real frames (360p clip); extreme at frame 0025",
+   "max_mm": 11.83
+  },
+  {
+   "name": "mouthLowerDownRight",
+   "kind": "measured",
+   "scoreAtOne": 0.8906,
+   "source": "ridge regression of head-space landmark motion on MediaPipe scores, 149 real frames (360p clip); extreme at frame 0025",
+   "max_mm": 12.85
+  },
+  {
+   "name": "mouthPressLeft",
+   "kind": "measured",
+   "scoreAtOne": 0.7939,
+   "source": "ridge regression of head-space landmark motion on MediaPipe scores, 149 real frames (360p clip); extreme at frame 0145",
+   "max_mm": 4.94
+  },
+  {
+   "name": "mouthPressRight",
+   "kind": "measured",
+   "scoreAtOne": 0.7939,
+   "source": "ridge regression of head-space landmark motion on MediaPipe scores, 149 real frames (360p clip); extreme at frame 0145",
+   "max_mm": 5.03
+  },
+  {
+   "name": "mouthPucker",
+   "kind": "measured",
+   "scoreAtOne": 0.9183,
+   "source": "ridge regression of head-space landmark motion on MediaPipe scores, 149 real frames (360p clip); extreme at frame 0115",
+   "max_mm": 5.33
+  },
+  {
+   "name": "mouthRight",
+   "kind": "estimated",
+   "scoreAtOne": 1.0,
+   "source": "anatomical estimate (her footage max score 0.006)",
+   "max_mm": 3.94
+  },
+  {
+   "name": "mouthRollLower",
+   "kind": "measured",
+   "scoreAtOne": 0.6728,
+   "source": "ridge regression of head-space landmark motion on MediaPipe scores, 149 real frames (360p clip); extreme at frame 0015",
+   "max_mm": 5.99
+  },
+  {
+   "name": "mouthRollUpper",
+   "kind": "measured",
+   "scoreAtOne": 0.3176,
+   "source": "ridge regression of head-space landmark motion on MediaPipe scores, 149 real frames (360p clip); extreme at frame 0015",
+   "max_mm": 3.56
+  },
+  {
+   "name": "mouthShrugLower",
+   "kind": "measured",
+   "scoreAtOne": 0.624,
+   "source": "ridge regression of head-space landmark motion on MediaPipe scores, 149 real frames (360p clip); extreme at frame 0083",
+   "max_mm": 5.54
+  },
+  {
+   "name": "mouthShrugUpper",
+   "kind": "measured",
+   "scoreAtOne": 0.1372,
+   "source": "ridge regression of head-space landmark motion on MediaPipe scores, 149 real frames (360p clip); extreme at frame 0051",
+   "max_mm": 3.04
+  },
+  {
+   "name": "mouthSmileLeft",
+   "kind": "measured",
+   "scoreAtOne": 0.5252,
+   "source": "ridge regression of head-space landmark motion on MediaPipe scores, 149 real frames (360p clip); extreme at frame 0134",
+   "max_mm": 3.3
+  },
+  {
+   "name": "mouthSmileRight",
+   "kind": "measured",
+   "scoreAtOne": 0.5252,
+   "source": "ridge regression of head-space landmark motion on MediaPipe scores, 149 real frames (360p clip); extreme at frame 0134",
+   "max_mm": 4.54
+  },
+  {
+   "name": "mouthStretchLeft",
+   "kind": "estimated",
+   "scoreAtOne": 1.0,
+   "source": "anatomical estimate (her footage max score 0.023)",
+   "max_mm": 3.19
+  },
+  {
+   "name": "mouthStretchRight",
+   "kind": "estimated",
+   "scoreAtOne": 1.0,
+   "source": "anatomical estimate (her footage max score 0.107)",
+   "max_mm": 3.18
+  },
+  {
+   "name": "mouthUpperUpLeft",
+   "kind": "measured",
+   "scoreAtOne": 0.1339,
+   "source": "ridge regression of head-space landmark motion on MediaPipe scores, 149 real frames (360p clip); extreme at frame 0026",
+   "max_mm": 1.56
+  },
+  {
+   "name": "mouthUpperUpRight",
+   "kind": "measured",
+   "scoreAtOne": 0.1339,
+   "source": "ridge regression of head-space landmark motion on MediaPipe scores, 149 real frames (360p clip); extreme at frame 0024",
+   "max_mm": 1.31
+  },
+  {
+   "name": "noseSneerLeft",
+   "kind": "estimated",
+   "scoreAtOne": 1.0,
+   "source": "anatomical estimate (her footage max score 0.000)",
+   "max_mm": 2.88
+  },
+  {
+   "name": "noseSneerRight",
+   "kind": "estimated",
+   "scoreAtOne": 1.0,
+   "source": "anatomical estimate (her footage max score 0.000)",
+   "max_mm": 2.92
+  },
+  {
+   "name": "tongueOut",
+   "kind": "estimated",
+   "scoreAtOne": 1.0,
+   "source": "anatomical estimate (her footage max score 0.000)",
+   "max_mm": 3.37
+  }
+ ],
+ "morphMeshes": {
+  "Face": [
+   "browDownLeft",
+   "browDownRight",
+   "browInnerUp",
+   "browOuterUpLeft",
+   "browOuterUpRight",
+   "cheekPuff",
+   "cheekSquintLeft",
+   "cheekSquintRight",
+   "eyeBlinkLeft",
+   "eyeBlinkRight",
+   "eyeLookDownLeft",
+   "eyeLookDownRight",
+   "eyeLookInLeft",
+   "eyeLookInRight",
+   "eyeLookOutLeft",
+   "eyeLookOutRight",
+   "eyeLookUpLeft",
+   "eyeLookUpRight",
+   "eyeSquintLeft",
+   "eyeSquintRight",
+   "eyeWideLeft",
+   "eyeWideRight",
+   "jawForward",
+   "jawLeft",
+   "jawOpen",
+   "jawRight",
+   "mouthClose",
+   "mouthDimpleLeft",
+   "mouthDimpleRight",
+   "mouthFrownLeft",
+   "mouthFrownRight",
+   "mouthFunnel",
+   "mouthLeft",
+   "mouthLowerDownLeft",
+   "mouthLowerDownRight",
+   "mouthPressLeft",
+   "mouthPressRight",
+   "mouthPucker",
+   "mouthRight",
+   "mouthRollLower",
+   "mouthRollUpper",
+   "mouthShrugLower",
+   "mouthShrugUpper",
+   "mouthSmileLeft",
+   "mouthSmileRight",
+   "mouthStretchLeft",
+   "mouthStretchRight",
+   "mouthUpperUpLeft",
+   "mouthUpperUpRight",
+   "noseSneerLeft",
+   "noseSneerRight",
+   "tongueOut"
+  ],
+  "TeethLower": [
+   "jawOpen",
+   "jawLeft",
+   "jawRight",
+   "jawForward"
+  ],
+  "Tongue": [
+   "jawOpen",
+   "jawLeft",
+   "jawRight",
+   "jawForward",
+   "tongueOut"
+  ],
+  "MouthInner": [
+   "jawOpen",
+   "jawLeft",
+   "jawRight",
+   "jawForward"
+  ]
+ },
+ "rest": {
+  "weights": {
+   "browDownLeft": 0.06,
+   "browDownRight": 0.037,
+   "browOuterUpLeft": 0.463,
+   "browOuterUpRight": 0.146,
+   "eyeBlinkLeft": 0.361,
+   "eyeBlinkRight": 0.391,
+   "eyeLookDownLeft": 0.4,
+   "eyeLookDownRight": 0.401,
+   "eyeLookInRight": 0.692,
+   "eyeLookOutLeft": 0.684,
+   "eyeLookUpLeft": 0.042,
+   "eyeLookUpRight": 0.028,
+   "eyeSquintLeft": 0.72,
+   "eyeSquintRight": 0.5,
+   "jawOpen": 0.051,
+   "mouthDimpleLeft": 0.466,
+   "mouthDimpleRight": 0.184,
+   "mouthPressLeft": 0.832,
+   "mouthPressRight": 0.726,
+   "mouthRollLower": 0.259,
+   "mouthRollUpper": 0.471,
+   "mouthShrugLower": 0.233,
+   "mouthShrugUpper": 0.068,
+   "mouthSmileLeft": 0.33,
+   "mouthSmileRight": 0.252,
+   "mouthStretchRight": 0.042
+  },
+  "frames": [
+   "0126",
+   "0127",
+   "0128",
+   "0129",
+   "0130",
+   "0131",
+   "0144",
+   "0145"
+  ],
+  "note": "her warm resting smile: mean raw scores of real frames 126-131, 144, 145 divided by scoreAtOne; basis = her zero-score face"
+ },
+ "teeth": {
+  "meshes": [
+   "TeethUpper",
+   "TeethLower",
+   "Tongue",
+   "MouthInner"
+  ],
+  "state": "CC0 Blender Studio teeth fitted to her lip landmarks by bh_build; placeholder textures in her measured colours (colours.json, pink cast not corrected)",
+  "teeth720": "not applied: HTTP Error 404: Not Found",
+  "hinge": [
+   0.0,
+   0.1137,
+   0.0629
+  ],
+  "jawOpenDeg": 3.64
+ },
+ "poses": {
+  "note": "glTF 4x4 (row-major) head root -> camera of each real frame f_XXXX (from build.json)",
+  "level": [
+   [
+    1.0,
+    0.0,
+    0.0,
+    -0.0006967244780165804
+   ],
+   [
+    0.0,
+    1.0,
+    0.0,
+    -0.13379956557763362
+   ],
+   [
+    0.0,
+    0.0,
+    1.0,
+    -0.9589069382734897
+   ],
+   [
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ]
+  ],
+  "frames": {
+   "0014": [
+    [
+     0.976762,
+     -0.211927,
+     -0.03198,
+     0.069917
+    ],
+    [
+     0.214053,
+     0.957074,
+     0.195424,
+     -0.025415
+    ],
+    [
+     -0.010808,
+     -0.197728,
+     0.980197,
+     -0.951297
+    ],
+    [
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ]
+   ],
+   "0025": [
+    [
+     0.991856,
+     -0.127146,
+     -0.007522,
+     0.077992
+    ],
+    [
+     0.126188,
+     0.972931,
+     0.1936,
+     -0.028787
+    ],
+    [
+     -0.017297,
+     -0.192973,
+     0.981052,
+     -0.920805
+    ],
+    [
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ]
+   ],
+   "0043": [
+    [
+     0.985471,
+     -0.114678,
+     0.125285,
+     -0.022085
+    ],
+    [
+     0.070814,
+     0.947891,
+     0.310624,
+     -0.00714
+    ],
+    [
+     -0.154378,
+     -0.297239,
+     0.94224,
+     -0.853886
+    ],
+    [
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ]
+   ],
+   "0060": [
+    [
+     0.981264,
+     -0.179805,
+     0.069216,
+     0.069726
+    ],
+    [
+     0.161922,
+     0.964312,
+     0.209486,
+     0.021429
+    ],
+    [
+     -0.104412,
+     -0.194353,
+     0.975359,
+     -0.919875
+    ],
+    [
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ]
+   ],
+   "0134": [
+    [
+     0.975994,
+     -0.063711,
+     0.208269,
+     0.054509
+    ],
+    [
+     0.063121,
+     0.997961,
+     0.009483,
+     -0.03074
+    ],
+    [
+     -0.208449,
+     0.003891,
+     0.978026,
+     -0.929565
+    ],
+    [
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ]
+   ],
+   "0144": [
+    [
+     0.969142,
+     -0.026793,
+     0.245044,
+     0.048852
+    ],
+    [
+     0.028796,
+     0.999575,
+     -0.004593,
+     -0.027765
+    ],
+    [
+     -0.244816,
+     0.011507,
+     0.969501,
+     -0.945893
+    ],
+    [
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ]
+   ]
+  }
+ },
+ "provenance": {
+  "head": "mallory-blender/.work/bh/bh_head.blend (bh_build.py) 02:10",
+  "fit": "W/ae_fit.npz 01:50",
+  "scores": "W/ae_blend.json (MediaPipe 52 per real frame)",
+  "script": "mallory-live/pipeline/route3d/route3d_rig.py",
+  "built": "2026-12-19 02:24:13"
+ },
+ "honest": {
+  "real": "head shape (RBF fit to her tracked frames), face texture (pixels of real frame 14), measured morphs (her real landmark motion)",
+  "estimated": [
+   "cheekPuff",
+   "cheekSquintLeft",
+   "cheekSquintRight",
+   "eyeLookUpLeft",
+   "eyeLookUpRight",
+   "eyeWideLeft",
+   "eyeWideRight",
+   "jawForward",
+   "jawLeft",
+   "jawRight",
+   "mouthClose",
+   "mouthFrownLeft",
+   "mouthFrownRight",
+   "mouthFunnel",
+   "mouthLeft",
+   "mouthRight",
+   "mouthStretchLeft",
+   "mouthStretchRight",
+   "noseSneerLeft",
+   "noseSneerRight",
+   "tongueOut"
+  ],
+  "notYet": "hair, brows/lashes as geometry, body/shoulders/clothes, real teeth pixels (teeth720), colour cast (Blender session)"
+ },
+ "checks": {
+  "eyeball_visible_rest": {
+   "L": 0.1924,
+   "R": 0.1977
+  },
+  "eyeball_visible_blink_both_1": {
+   "L": 0.1283,
+   "R": 0.0955
+  },
+  "teeth_visible_rest": {
+   "TeethUpper": 0.0,
+   "TeethLower": 0.0
+  },
+  "teeth_visible_restpose": {
+   "TeethUpper": 0.0,
+   "TeethLower": 0.0
+  },
+  "teeth_visible_smile1": {
+   "TeethUpper": 0.0,
+   "TeethLower": 0.0
+  },
+  "teeth_visible_jaw1": {
+   "TeethUpper": 0.0,
+   "TeethLower": 0.0
+  },
+  "lip_gap_mm": {
+   "rest0": 0.0,
+   "jawOpen1": 0.0,
+   "jawOpen1+mouthClose1": 0.0,
+   "mouthClose1": 0.0
+  },
+  "lid_gap_mm": {
+   "L": {
+    "open": 28.7,
+    "blink1": 27.81
+   },
+   "R": {
+    "open": 13.56,
+    "blink1": 3.93
+   }
+  }
+ },
+ "landmarkFitMm": {
+  "mean": 1.669,
+  "p95": 3.948,
+  "median_face_vs_zero_offset_mm": 6.64,
+  "eye_dist_mm": 87.5
+ }
+}
