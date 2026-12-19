@@ -272,7 +272,7 @@
    "morphs": 54,
    "morphTransfer": {
     "nn_dist_mm_median": 0.94,
-    "nn_dist_mm_max": 7.61
+    "nn_dist_mm_max": 7.6
    }
   },
   "Hair": {
@@ -341,7 +341,7 @@
    "TeethUpper": 0,
    "TeethLower": 52664,
    "Tongue": 17655,
-   "OralLining": 14323,
+   "OralLining": 14324,
    "Lashes": 11454
   },
   "perMorph": {
@@ -621,7 +621,7 @@
     "mouthUpperUpRight": 407,
     "noseSneerLeft": 407,
     "noseSneerRight": 407,
-    "tongueOut": 168,
+    "tongueOut": 169,
     "restSmile": 407,
     "restFace": 0
    },
@@ -683,15 +683,21 @@
    }
   }
  },
- "bytes": 10966436,
+ "bytes": 10964512,
  "warnings": [
   "rest_r11.json has no ARKit weights; default kept"
  ],
  "gi": {
-  "rest_delta_max_mm": 1.993,
+  "rest_delta_max_mm": 4.673,
   "restSmile_plus_eyes_smile_max_mm": 2.824,
   "blink_fix_eyeBlinkLeft_max_mm": 3.315,
   "blink_fix_eyeBlinkRight_max_mm": 3.691,
+  "blink_fix_mouthSmileLeft_max_mm": 1.29,
+  "blink_fix_mouthSmileRight_max_mm": 1.289,
+  "blink_fix_mouthUpperUpLeft_max_mm": 1.6,
+  "blink_fix_mouthUpperUpRight_max_mm": 1.6,
+  "blink_fix_restSmile_max_mm": 2.5,
+  "blink_fix_jawOpen_max_mm": 5.817,
   "blink_rest": {
    "fraction": 0.12,
    "lower_share": 1.0,
@@ -756,7 +762,7 @@
   },
   "liner": {
    "overlay": "liner_overlay.png",
-   "skin": "base_4k_lips.png",
+   "skin": "base_4k_fc.png",
    "size": [
     4096,
     4096
