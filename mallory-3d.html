@@ -72,6 +72,7 @@
     </div>
     <button type="button" class="ghost" id="spin" aria-pressed="false" data-od-id="turntable-toggle">Turntable</button>
     <button type="button" class="ghost" id="wire" aria-pressed="false" data-od-id="mesh-toggle">Show mesh</button>
+    <button type="button" class="ghost" id="skinT" aria-pressed="false" data-od-id="skin-toggle" title="Skin that scatters light, studio lighting and soft shadows. New and not yet checked in a browser: switch it off if it looks wrong.">Realistic skin light (new)</button>
     <span class="state num" id="stats" data-od-id="viewer-stats"></span>
   </div>
 
@@ -102,7 +103,7 @@ const RAD = Math.PI / 180;
 const stage = $('stage'), canvas = $('view');
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const q = new URLSearchParams(location.search);
-const BUILD = '4676c2ec';   // stamp of the installed head file, so a new build is never hidden by the browser cache
+const BUILD = '3332d142';   // stamp of the installed head file, so a new build is never hidden by the browser cache
 document.getElementById('checkImg').src = './pack3d/gnm/compare.jpg?b=' + BUILD;
 const SOURCES = ['./pack3d/gnm/mallory.glb?b=' + BUILD, './pack3d/head/mallory.glb'];   // the GNM head first; the older head only if that file is missing
 
@@ -112,9 +113,258 @@ renderer.outputColorSpace = THREE.SRGBColorSpace;
 const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(30, 1.6, 0.02, 20);
 // soft room light for lit materials (unlit materials ignore it): sky/ground fill, a warm key from her front left, a cool rim
-scene.add(new THREE.HemisphereLight(0xfff6f2, 0x8a7a92, 1.9));
+const hemiLight = new THREE.HemisphereLight(0xfff6f2, 0x8a7a92, 1.9); scene.add(hemiLight);
 const keyLight = new THREE.DirectionalLight(0xfff4ec, 2.2); keyLight.position.set(0.6, 0.9, 1.6); scene.add(keyLight);
 const rimLight = new THREE.DirectionalLight(0xc9a8ff, 0.7); rimLight.position.set(-1.2, 0.5, -0.8); scene.add(rimLight);
+
+// ---- skin shader + skin lighting (lane gs). ON by default. ?skin=0 forces the old look (old materials, old lights, no tone mapping); &light=0 keeps the old lights with the new skin.
+// SAFETY: any shader compile/link failure (renderer.debug.onShaderError), a missing patch anchor, a thrown error in the skin code or in a render,
+// or an all-black face after load switches the page back to the old materials and lights automatically (malloryViewer.skinFail says why).
+// Live tuning from the console: malloryViewer.skin.wrap = [0.6, 0.25, 0.15] etc. (uniforms are re-read every frame; the material/light fields are re-applied by malloryViewer.applySkin()).
+const SKIN_ON = q.get('skin') === '1', SKIN_LIGHT = SKIN_ON && q.get('light') !== '0';
+let skinActive = SKIN_ON, skinFail = null, gsPending = null;   // gsPending: a failure seen during a render, handled right after it
+const OLD_LOOK = { toneMapping: renderer.toneMapping, exposure: renderer.toneMappingExposure, shadows: renderer.shadowMap.enabled, shadowType: renderer.shadowMap.type, env: scene.environment,
+  hemi: hemiLight.intensity, key: [keyLight.color.getHex(), keyLight.intensity, keyLight.position.clone()], rim: [rimLight.color.getHex(), rimLight.intensity] };
+function revertSkin(why) {   // back to the page exactly as it was before the skin code: old materials, lights, no shadows, no environment, no tone mapping
+  if (!skinActive) return; skinActive = false; skinFail = String((why && why.message) || why);
+  console.warn('skin shader: switched back to the old look:', skinFail);
+  try {
+    scene.traverse((o) => {
+      const u = o.userData.gsOld; if (!o.isMesh || !u) return;
+      o.material = u.material; o.castShadow = u.cast; o.receiveShadow = u.receive; o.customDepthMaterial = u.depth;
+      [].concat(u.material).forEach((m, i) => { if (u.env[i] !== undefined) m.envMapIntensity = u.env[i]; try { m.wireframe = wire; } catch (e) { /* before the page state exists */ } m.needsUpdate = true; });
+      delete o.userData.gsOld;
+    });
+    renderer.toneMapping = OLD_LOOK.toneMapping; renderer.toneMappingExposure = OLD_LOOK.exposure; renderer.shadowMap.enabled = OLD_LOOK.shadows; renderer.shadowMap.type = OLD_LOOK.shadowType;
+    if (scene.environment && scene.environment !== OLD_LOOK.env) scene.environment.dispose(); scene.environment = OLD_LOOK.env;
+    hemiLight.intensity = OLD_LOOK.hemi; keyLight.color.setHex(OLD_LOOK.key[0]); keyLight.intensity = OLD_LOOK.key[1]; keyLight.position.copy(OLD_LOOK.key[2]); keyLight.castShadow = false;
+    keyLight.target.position.set(0, 0, 0); keyLight.target.updateMatrixWorld(); rimLight.color.setHex(OLD_LOOK.rim[0]); rimLight.intensity = OLD_LOOK.rim[1];
+  } catch (e) { console.warn('skin shader: revert error', e); }
+}
+if (SKIN_ON) renderer.debug.onShaderError = (gl, program, vs, fs) => {   // three r160 calls this instead of console.error when a program does not link
+  try { console.error('skin shader: program failed to link', gl.getProgramInfoLog(program), gl.getShaderInfoLog(vs), gl.getShaderInfoLog(fs)); } catch (e) { /* context lost */ }
+  gsPending = gsPending || 'shader compile/link failure';
+};
+const SKIN = {
+  // (a) subsurface approximation: per-channel wrapped diffuse (pre-integrated style), red reaches past the terminator
+  wrap: [0.50, 0.20, 0.12],          // wrap per channel R,G,B (0 = plain Lambert)
+  curvMin: 0.45,                     // wrap on flat skin as a fraction of the wrap on curved skin (nose, lids, ears, lips)
+  curvScale: 0.025,                  // metres of curvature radius that count as "fully curved" (1/m * this, clamped)
+  shadowTint: [0.55, 1.0, 1.2],      // shadow penumbra exponent per channel: <1 lets red through, so the shadow edge goes warm
+  termFade: 0.20,                    // N.L below this ignores the key light's SELF-shadow for diffuse, so the wrap band is not cut grey (0 = off)
+  // (b) back-light transmission through thin parts, thickness baked per vertex from the mesh at load time
+  transScale: 0.9, transPower: 3.0, transDistort: 0.35,
+  transDepth: 0.004,                 // metres: red light survives ~4 mm of tissue
+  scatterRadius: [1.0, 0.35, 0.2],   // same per-channel radius as the Cycles skin (Principled random walk)
+  transTint: [1.0, 0.38, 0.28],
+  thickMax: 0.03, thickCurvMin: 0.012, // cap; fallback thickness on curved parts when no per-vertex thickness exists
+  // (c) two specular lobes (GGX, Schlick Fresnel with F90 = 1, F0 from ior 1.4 = 0.028) + a faint sheen
+  lobe1Rough: 1.15, lobe1W: 0.85,    // broad soft lobe: roughness-map value * 1.15
+  lobe2Rough: 0.55, lobe2W: 0.22,    // tighter oily lobe: roughness-map value * 0.55 (forehead and nose bridge are smoother in the map)
+  minRough: 0.24, specGain: 1.0,
+  ior: 1.4, sheen: 0.18, sheenRoughness: 0.55, sheenColor: [1.0, 0.78, 0.70],
+  // (d) normal map: full strength for specular, softened for diffuse
+  normalSoft: 0.6,                   // 0 = diffuse uses the full normal map, 1 = diffuse uses the smooth vertex normal
+  normalScale: 1.0,
+  // (e) ambient occlusion: tinted warm, a little of it on direct light too (cavities: nostrils, ear folds, lid creases)
+  aoTint: [0.55, 1.0, 1.3], aoDirect: 0.3, aoIntensity: 1.0,
+  // body: one material holds skin and her black top. Skin terms fade in by base-colour brightness (linear max channel).
+  maskLo: 0.03, maskHi: 0.12, bodyRoughness: 0.55,
+  envIntensity: 0.5,
+};
+const LIGHT = {
+  exposure: 0.85, envIntensity: 0.5, hemi: 0.35,       // hand-estimated so a frontal cheek lands near the old page's brightness (not measured in a browser)
+  key: 2.6, keyDir: [0.45, 0.75, 1.3], keyColor: 0xfff1e6, rim: 1.6, rimColor: 0xd6b4ff,
+  shadowMap: 1024, shadowRadius: 5, shadowBias: -0.0004, shadowNormalBias: 0.0025, shadowHalf: 0.32,
+  hairAlphaCut: 0.45, hairReceive: true,
+  eyeEnv: 1.0,                                          // eyes and teeth keep the full environment, so the wet eye reflects the soft boxes
+};
+const SKINU = {};   // shared uniforms of every skin material
+function syncSkinUniforms() {
+  const v3 = (k, a) => { (SKINU[k] ||= { value: new THREE.Vector3() }).value.set(a[0], a[1], a[2]); };
+  const f = (k, x) => { (SKINU[k] ||= { value: 0 }).value = x; };
+  v3('gsScatterWrap', SKIN.wrap); f('gsCurvMin', SKIN.curvMin); f('gsCurvScale', SKIN.curvScale); v3('gsShadowTint', SKIN.shadowTint); f('gsTermFade', SKIN.termFade);
+  f('gsTransScale', SKIN.transScale); f('gsTransPower', SKIN.transPower); f('gsTransDistort', SKIN.transDistort); f('gsTransDepth', SKIN.transDepth);
+  v3('gsScatterRadius', SKIN.scatterRadius); v3('gsTransTint', SKIN.transTint); f('gsThickMax', SKIN.thickMax); f('gsThickCurvMin', SKIN.thickCurvMin);
+  f('gsLobe1Rough', SKIN.lobe1Rough); f('gsLobe1W', SKIN.lobe1W); f('gsLobe2Rough', SKIN.lobe2Rough); f('gsLobe2W', SKIN.lobe2W); f('gsMinRough', SKIN.minRough); f('gsSpecGain', SKIN.specGain);
+  f('gsNormalSoft', SKIN.normalSoft); v3('gsAOTint', SKIN.aoTint); f('gsAODirect', SKIN.aoDirect); f('gsMaskLo', SKIN.maskLo); f('gsMaskHi', SKIN.maskHi);
+}
+syncSkinUniforms();
+const GS_FRAG_HEAD = /* glsl */`
+uniform vec3 gsScatterWrap; uniform float gsCurvMin; uniform float gsCurvScale; uniform vec3 gsShadowTint; uniform float gsTermFade;
+uniform float gsTransScale; uniform float gsTransPower; uniform float gsTransDistort; uniform float gsTransDepth;
+uniform vec3 gsScatterRadius; uniform vec3 gsTransTint; uniform float gsThickMax; uniform float gsThickCurvMin;
+uniform float gsLobe1Rough; uniform float gsLobe1W; uniform float gsLobe2Rough; uniform float gsLobe2W; uniform float gsMinRough; uniform float gsSpecGain;
+uniform float gsNormalSoft; uniform vec3 gsAOTint; uniform float gsAODirect; uniform float gsMaskLo; uniform float gsMaskHi;
+#ifdef GS_THICK
+varying float vGsThick;
+#endif
+vec3 gsDiffN; vec3 gsGeoN; float gsCurv; float gsShadow; vec3 gsLightU; float gsMask; float gsThickV;
+`;
+const GS_RE_DIRECT = /* glsl */`
+void RE_Direct_Skin( const in IncidentLight directLight, const in vec3 geometryPosition, const in vec3 geometryNormal, const in vec3 geometryViewDir, const in vec3 geometryClearcoatNormal, const in PhysicalMaterial material, inout ReflectedLight reflectedLight ) {
+	vec3 L = directLight.direction;
+	vec3 lc = directLight.color;                                   // light with its shadow applied
+	float s = gsShadow;
+	vec3 lcU = ( s < 0.999 ) ? gsLightU : lc;                      // the same light without its shadow
+	gsShadow = 1.0;
+	float NLg = dot( gsGeoN, L );
+	float NLs = dot( gsDiffN, L );
+	// (a) wrapped diffuse, red-shifted at the terminator, stronger where the surface curves
+	vec3 w = gsScatterWrap * ( mix( gsCurvMin, 1.0, gsCurv ) * gsMask );
+	vec3 wrapD = clamp( ( vec3( NLs ) + w ) / ( vec3( 1.0 ) + w ), 0.0, 1.0 );
+	vec3 sCol = pow( vec3( clamp( s, 0.0, 1.0 ) ), mix( vec3( 1.0 ), gsShadowTint, gsMask ) );
+	float gsFade = ( gsTermFade > 0.0 ) ? ( 1.0 - smoothstep( -0.05, gsTermFade, NLg ) ) * gsMask : 0.0;
+	sCol = mix( sCol, vec3( 1.0 ), gsFade );
+	reflectedLight.directDiffuse += lcU * sCol * wrapD * BRDF_Lambert( material.diffuseColor );
+	// (b) transmission through thin parts (ears, nostril wings, lips), lit from behind
+	#ifdef GS_THICK
+		float th = gsThickV;
+	#else
+		float th = mix( gsThickMax, gsThickCurvMin, gsCurv );
+	#endif
+	vec3 att = exp( - vec3( th ) / max( gsTransDepth * gsScatterRadius, vec3( 1e-5 ) ) );
+	vec3 Ht = normalize( L + gsDiffN * gsTransDistort );
+	float vb = pow( clamp( dot( geometryViewDir, - Ht ), 0.0, 1.0 ), gsTransPower );
+	float gsBack = clamp( 0.5 - 0.5 * NLg, 0.0, 1.0 );
+	reflectedLight.directDiffuse += lcU * ( vb * gsBack * gsTransScale * gsMask ) * att * gsTransTint * material.diffuseColor;
+	// (c) two GGX lobes on the full-detail normal, shadowed light only
+	float dotNL = clamp( dot( geometryNormal, L ), 0.0, 1.0 );
+	vec3 irradiance = dotNL * lc;
+	#ifdef USE_CLEARCOAT
+		float dotNLcc = clamp( dot( geometryClearcoatNormal, L ), 0.0, 1.0 );
+		clearcoatSpecularDirect += dotNLcc * lc * BRDF_GGX_Clearcoat( L, geometryViewDir, geometryClearcoatNormal, material );
+	#endif
+	#ifdef USE_SHEEN
+		sheenSpecularDirect += irradiance * BRDF_Sheen( L, geometryViewDir, geometryNormal, material.sheenColor, material.sheenRoughness );
+	#endif
+	PhysicalMaterial m1 = material; m1.roughness = clamp( material.roughness * gsLobe1Rough, gsMinRough, 1.0 );
+	PhysicalMaterial m2 = material; m2.roughness = clamp( material.roughness * gsLobe2Rough, gsMinRough, 1.0 );
+	vec3 gsDual = BRDF_GGX( L, geometryViewDir, geometryNormal, m1 ) * gsLobe1W + BRDF_GGX( L, geometryViewDir, geometryNormal, m2 ) * gsLobe2W;
+	vec3 gsSingle = BRDF_GGX( L, geometryViewDir, geometryNormal, material );
+	reflectedLight.directSpecular += irradiance * mix( gsSingle, gsDual * gsSpecGain, gsMask );
+}
+`;
+// [find, replace] pairs. Every find string is checked; a miss is reported in the console and the skin falls back to the stock material.
+const GS_PATCH = {
+  vertex: [
+    ['#include <common>', '#include <common>\n#ifdef GS_THICK\nattribute float gsThick;\nvarying float vGsThick;\n#endif'],
+    ['#include <begin_vertex>', '#include <begin_vertex>\n#ifdef GS_THICK\nvGsThick = gsThick;\n#endif'],
+  ],
+  fragment: [
+    ['#include <common>', '#include <common>\n' + GS_FRAG_HEAD],
+    ['#include <map_fragment>', '#include <map_fragment>\n#ifdef GS_MASK\ngsMask = smoothstep( gsMaskLo, gsMaskHi, max( diffuseColor.r, max( diffuseColor.g, diffuseColor.b ) ) );\n#else\ngsMask = 1.0;\n#endif\n#ifdef GS_THICK\ngsThickV = vGsThick;\n#else\ngsThickV = 1.0;\n#endif'],
+    ['#include <normal_fragment_maps>', '#include <normal_fragment_maps>\ngsGeoN = nonPerturbedNormal;\ngsDiffN = normalize( mix( normal, nonPerturbedNormal, gsNormalSoft * gsMask ) );\ngsCurv = clamp( length( fwidth( nonPerturbedNormal ) ) / max( length( fwidth( vViewPosition ) ), 1e-6 ) * gsCurvScale, 0.0, 1.0 );'],
+    ['#include <lights_physical_pars_fragment>', () => THREE.ShaderChunk.lights_physical_pars_fragment.replace('#define RE_Direct\t\t\t\tRE_Direct_Physical', GS_RE_DIRECT + '\n#define RE_Direct RE_Direct_Skin')],
+    ['#include <lights_fragment_begin>', () => 'gsShadow = 1.0; gsLightU = vec3( 0.0 );\n' + THREE.ShaderChunk.lights_fragment_begin
+      .replace('directLight.color *= ( directLight.visible && receiveShadow ) ? getShadow( directionalShadowMap[ i ], directionalLightShadow.shadowMapSize, directionalLightShadow.shadowBias, directionalLightShadow.shadowRadius, vDirectionalShadowCoord[ i ] ) : 1.0;',
+        'gsLightU = directLight.color; gsShadow = ( directLight.visible && receiveShadow ) ? getShadow( directionalShadowMap[ i ], directionalLightShadow.shadowMapSize, directionalLightShadow.shadowBias, directionalLightShadow.shadowRadius, vDirectionalShadowCoord[ i ] ) : 1.0; directLight.color *= gsShadow;')
+      .replace('getHemisphereLightIrradiance( hemisphereLights[ i ], geometryNormal )', 'getHemisphereLightIrradiance( hemisphereLights[ i ], gsDiffN )')
+      .replace('getLightProbeIrradiance( lightProbe, geometryNormal )', 'getLightProbeIrradiance( lightProbe, gsDiffN )')],
+    ['#include <lights_fragment_maps>', () => THREE.ShaderChunk.lights_fragment_maps.replace('getIBLIrradiance( geometryNormal )', 'getIBLIrradiance( gsDiffN )')],
+    ['#include <aomap_fragment>', () => THREE.ShaderChunk.aomap_fragment
+      .replace('reflectedLight.indirectDiffuse *= ambientOcclusion;', 'vec3 gsAOt = mix( vec3( ambientOcclusion ), pow( vec3( clamp( ambientOcclusion, 0.0, 1.0 ) ), gsAOTint ), gsMask );\n\treflectedLight.indirectDiffuse *= gsAOt;\n\treflectedLight.directDiffuse *= mix( vec3( 1.0 ), gsAOt, gsAODirect * gsMask );')],
+  ],
+  // inner replacements that must have happened (checked on the patched source)
+  mustContain: { fragment: ['#define RE_Direct RE_Direct_Skin', 'gsShadow = ( directLight.visible', 'getHemisphereLightIrradiance( hemisphereLights[ i ], gsDiffN )', 'getIBLIrradiance( gsDiffN )', 'reflectedLight.indirectDiffuse *= gsAOt;'] },
+};
+function gsPatchShader(shader) {   // returns the list of misses (empty = good)
+  const miss = [];
+  for (const stage of ['vertex', 'fragment']) {
+    let src = shader[stage + 'Shader'];
+    for (const [find, rep] of GS_PATCH[stage]) { if (!src.includes(find)) { miss.push(stage + ': ' + find); continue; } src = src.replace(find, typeof rep === 'function' ? rep() : rep); }
+    for (const must of (GS_PATCH.mustContain[stage] || [])) if (!src.includes(must)) miss.push(stage + ' inner: ' + must);
+    shader[stage + 'Shader'] = src;
+  }
+  return miss;
+}
+// thickness of the head at every vertex: distance to the opposite skin surface straight behind it (ears, nostril wings, lips are thin)
+function bakeThickness(mesh, scale) {
+  const P = mesh.geometry.attributes.position, N = mesh.geometry.attributes.normal, n = P.count;
+  const out = new Float32Array(n).fill(SKIN.thickMax); if (!N) return out;
+  const cell = 0.01 / scale, R = 0.025 / scale, box = new THREE.Box3().setFromBufferAttribute(P);
+  const nx = Math.max(1, Math.ceil((box.max.x - box.min.x) / cell) + 1), ny = Math.max(1, Math.ceil((box.max.y - box.min.y) / cell) + 1), nz = Math.max(1, Math.ceil((box.max.z - box.min.z) / cell) + 1);
+  const cidx = (i) => { const x = Math.floor((P.getX(i) - box.min.x) / cell), y = Math.floor((P.getY(i) - box.min.y) / cell), z = Math.floor((P.getZ(i) - box.min.z) / cell); return x + nx * (y + ny * z); };
+  const start = new Int32Array(nx * ny * nz + 1), ids = new Int32Array(n), cellOf = new Int32Array(n);
+  for (let i = 0; i < n; i++) { cellOf[i] = cidx(i); start[cellOf[i] + 1]++; }
+  for (let c = 0; c < nx * ny * nz; c++) start[c + 1] += start[c];
+  const fillp = start.slice(0, -1); for (let i = 0; i < n; i++) ids[fillp[cellOf[i]]++] = i;
+  const reach = Math.ceil(R / cell);
+  for (let i = 0; i < n; i++) {
+    const px = P.getX(i), py = P.getY(i), pz = P.getZ(i), ax = N.getX(i), ay = N.getY(i), az = N.getZ(i);
+    const cx = Math.floor((px - box.min.x) / cell), cy = Math.floor((py - box.min.y) / cell), cz = Math.floor((pz - box.min.z) / cell);
+    let best = SKIN.thickMax / scale;
+    for (let z = Math.max(0, cz - reach); z <= Math.min(nz - 1, cz + reach); z++) for (let y = Math.max(0, cy - reach); y <= Math.min(ny - 1, cy + reach); y++) for (let x = Math.max(0, cx - reach); x <= Math.min(nx - 1, cx + reach); x++) {
+      const c = x + nx * (y + ny * z);
+      for (let k = start[c]; k < start[c + 1]; k++) {
+        const j = ids[k]; if (ax * N.getX(j) + ay * N.getY(j) + az * N.getZ(j) > -0.1) continue;   // the far side faces the other way
+        const dx = P.getX(j) - px, dy = P.getY(j) - py, dz = P.getZ(j) - pz, along = -(dx * ax + dy * ay + dz * az);
+        if (along <= 0.0008 / scale || along >= best) continue;
+        const lat2 = dx * dx + dy * dy + dz * dz - along * along, lim = 0.3 * along + 0.0015 / scale;
+        if (lat2 <= lim * lim) best = along;
+      }
+    }
+    out[i] = best * scale;
+  }
+  return out;
+}
+function makeSkinMaterial(m0, isBody) {
+  const m = new THREE.MeshPhysicalMaterial({
+    name: m0.name, map: m0.map, color: m0.color, vertexColors: m0.vertexColors, side: m0.side, transparent: m0.transparent, opacity: m0.opacity, alphaTest: m0.alphaTest,
+    normalMap: m0.normalMap, normalMapType: m0.normalMapType, normalScale: m0.normalScale.clone().multiplyScalar(SKIN.normalScale),
+    roughnessMap: m0.roughnessMap, roughness: isBody ? SKIN.bodyRoughness : m0.roughness, aoMap: m0.aoMap, aoMapIntensity: SKIN.aoIntensity,
+    metalness: 0, ior: SKIN.ior, sheen: SKIN.sheen, sheenRoughness: SKIN.sheenRoughness, sheenColor: new THREE.Color().setRGB(...SKIN.sheenColor), envMapIntensity: SKIN.envIntensity,
+  });
+  m.userData.gsBody = isBody;
+  return m;
+}
+function applySkinMaterial(o, m0, isBody) {   // o: mesh, m0: its stock material
+  const m = makeSkinMaterial(m0, isBody);
+  const hasThick = !!o.geometry.attributes.gsThick;
+  m.defines = Object.assign({}, m.defines, hasThick ? { GS_THICK: '' } : {}, isBody ? { GS_MASK: '' } : {});
+  m.onBeforeCompile = (shader) => {
+    const vs = shader.vertexShader, fs = shader.fragmentShader;
+    const miss = gsPatchShader(shader);
+    if (miss.length) { console.warn('skin shader: patch points not found:', miss); shader.vertexShader = vs; shader.fragmentShader = fs; gsPending = gsPending || 'patch anchors missing: ' + miss.join(', '); return; }
+    Object.assign(shader.uniforms, SKINU);
+    m.userData.gsPatched = true;
+  };
+  m.customProgramCacheKey = () => 'gs-skin-v1' + (hasThick ? '-t' : '') + (isBody ? '-b' : '');
+  return m;
+}
+function studioEnvironment() {   // soft large key, fill, rim and a warm-grey room, baked to a PMREM environment map
+  const env = new THREE.Scene();
+  const g = new THREE.SphereGeometry(5, 48, 24), p = g.attributes.position, col = new Float32Array(p.count * 3);
+  for (let i = 0; i < p.count; i++) {
+    const y = p.getY(i) / 5, z = p.getZ(i) / 5, up = Math.max(0, y), fr = Math.max(0, z), fl = y < -0.25 ? 0.4 : 1;
+    col[i * 3] = (0.34 + 0.30 * up + 0.16 * fr) * fl; col[i * 3 + 1] = (0.28 + 0.26 * up + 0.13 * fr) * fl; col[i * 3 + 2] = (0.36 + 0.28 * up + 0.12 * fr) * fl;   // her room: soft purple walls
+  }
+  g.setAttribute('color', new THREE.BufferAttribute(col, 3));
+  env.add(new THREE.Mesh(g, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.BackSide })));
+  const panel = (w, h, x, y, z, c, k) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ color: new THREE.Color(c).multiplyScalar(k), side: THREE.DoubleSide })); m.position.set(x, y, z); m.lookAt(0, 0, 0); env.add(m); };
+  panel(2.6, 2.6, 1.0, 1.6, 3.0, 0xfff1e6, 4.0);     // key: big soft box in front, above, on her left (matches the shadow light)
+  panel(2.0, 3.0, -3.4, 0.3, 1.2, 0xf3e6ff, 1.6);    // fill: large and dim on her right
+  panel(1.2, 3.0, -2.2, 0.8, -3.2, 0xd8b8ff, 3.0);   // rim: narrow strip behind her right
+  panel(1.2, 3.0, 2.6, 0.6, -2.8, 0xffb8dc, 2.2);    // rim: pink strip behind her left
+  const pm = new THREE.PMREMGenerator(renderer); const tex = pm.fromScene(env, 0.035).texture; pm.dispose();
+  env.traverse((o) => { if (o.isMesh) { o.geometry.dispose(); o.material.dispose(); } });
+  return tex;
+}
+if (SKIN_LIGHT) try {
+  renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = LIGHT.exposure;   // outputColorSpace stays sRGB (set above)
+  renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap;                     // PCF: shadow.radius is honoured (PCFSoft ignores it)
+  scene.environment = studioEnvironment();                                                             // r160: no scene.environmentIntensity, each material gets envMapIntensity
+  hemiLight.intensity = LIGHT.hemi;
+  keyLight.color.set(LIGHT.keyColor); keyLight.intensity = LIGHT.key; keyLight.castShadow = true;
+  keyLight.shadow.mapSize.set(LIGHT.shadowMap, LIGHT.shadowMap); keyLight.shadow.radius = LIGHT.shadowRadius; keyLight.shadow.bias = LIGHT.shadowBias; keyLight.shadow.normalBias = LIGHT.shadowNormalBias;
+  scene.add(keyLight.target);
+  rimLight.color.set(LIGHT.rimColor); rimLight.intensity = LIGHT.rim;
+} catch (e) { revertSkin(e); }
+function aimKeyLight(center) {   // key light and its shadow box follow her head
+  const d = new THREE.Vector3(...LIGHT.keyDir).normalize();
+  keyLight.target.position.copy(center); keyLight.position.copy(center).addScaledVector(d, 1.5); keyLight.target.updateMatrixWorld();
+  const c = keyLight.shadow.camera, h = LIGHT.shadowHalf; c.left = -h; c.right = h; c.top = h; c.bottom = -h; c.near = 0.6; c.far = 2.6; c.updateProjectionMatrix();
+}
 
 // orbit state: the camera circles the middle of her head
 const orbit = { yaw: 0, pitch: 0, dist: 0.62, target: new THREE.Vector3(0, 0.12, 0.02), yawMax: 150, pitchMax: 35, min: 0.34, max: 1.3 };
@@ -161,17 +411,62 @@ async function firstGlb() {
 }
 const json = (u) => fetch(u).then((r) => (r.ok ? r.json() : null)).catch(() => null);
 
+const skinState = { meshes: [], thick: null };
+function skinMesh(o) {   // skin on (default): shadows, environment strength, skin material on the face and on the skin of the body
+  const n = o.name, mats = [].concat(o.material);
+  o.userData.gsOld = { material: o.material, cast: o.castShadow, receive: o.receiveShadow, depth: o.customDepthMaterial, env: mats.map((m) => m.envMapIntensity) };   // for revertSkin
+  if (SKIN_LIGHT) {
+    const hairCard = /^Hair/.test(n) && mats.find((m) => (m.transparent || m.alphaTest > 0) && m.map);   // BLEND cards (r10) or MASK sheet (r11)
+    o.castShadow = /^(Face|Body|Hair)/.test(n);
+    o.receiveShadow = !/^Lashes/.test(n) && (!/^Hair/.test(n) || LIGHT.hairReceive);
+    if (hairCard) o.customDepthMaterial = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, map: hairCard.map, alphaTest: hairCard.alphaTest > 0 ? hairCard.alphaTest : LIGHT.hairAlphaCut, side: THREE.DoubleSide });   // strands cast strand shadows, not card shadows
+    for (const m of mats) if (m.isMeshStandardMaterial) m.envMapIntensity = /^(Eyeball|Teeth)/.test(n) ? LIGHT.eyeEnv : LIGHT.envIntensity;
+  }
+  const out = mats.map((m0) => {
+    const isSkin = m0.isMeshStandardMaterial && m0.name === 'Skin', isBody = m0.isMeshStandardMaterial && m0.name === 'Body_Body';
+    if (!isSkin && !isBody) return m0;
+    if (isSkin && !o.geometry.attributes.gsThick && o.geometry.attributes.normal) {
+      o.updateWorldMatrix(true, false); const sc = o.getWorldScale(new THREE.Vector3()).x || 1, t0 = performance.now();
+      const th = bakeThickness(o, sc); o.geometry.setAttribute('gsThick', new THREE.BufferAttribute(th, 1));
+      let thin = 0; for (const v of th) if (v < 0.008) thin++;
+      skinState.thick = { mesh: n, vertices: th.length, under8mm: thin, ms: Math.round(performance.now() - t0) };
+    }
+    const m = applySkinMaterial(o, m0, isBody); skinState.meshes.push(n + ':' + m0.name); return m;
+  });
+  o.material = Array.isArray(o.material) ? out : out[0];
+}
+
+// small studio environment for the cornea reflection only (a dim room with one soft round key panel above-left of the camera)
+function studioEnv() {
+  const env = new THREE.Scene();
+  const room = new THREE.Mesh(new THREE.BoxGeometry(10, 10, 10), new THREE.MeshBasicMaterial({ color: 0x2a2430, side: THREE.BackSide })); env.add(room);
+  const panel = new THREE.Mesh(new THREE.CircleGeometry(0.9, 32), new THREE.MeshBasicMaterial({ color: 0xffffff }));
+  panel.material.color.setScalar(6); panel.position.set(0.9, 1.3, 4.2); panel.lookAt(0, 0, 0); env.add(panel);
+  const fill = new THREE.Mesh(new THREE.PlaneGeometry(3, 2), new THREE.MeshBasicMaterial({ color: 0x8c7aa0 })); fill.position.set(-3, 0.3, 2.5); fill.lookAt(0, 0, 0); env.add(fill);
+  const pm = new THREE.PMREMGenerator(renderer); const tex = pm.fromScene(env, 0.02).texture; pm.dispose();
+  return tex;
+}
+
 async function boot() {
   let gltf, url;
   try { [gltf, url] = await firstGlb(); } catch (e) { $('loadText').textContent = 'The 3D head could not be loaded.'; $('loadBar').parentNode.hidden = true; return; }
   scene.add(gltf.scene);
+  const hasCornea = !!gltf.scene.getObjectByName('CorneaL');   // eyes v2+: separate clear cornea shell over a matte iris
+  const corneaEnv = hasCornea ? studioEnv() : null;
   gltf.scene.traverse((o) => {
     if (o.isMesh) {
       o.frustumCulled = false;
-      if (o.name === 'Lashes' && o.material) { o.material.depthWrite = false; o.renderOrder = 3; }
-      if (/^Eyeball/.test(o.name) && o.material && o.material.isMeshStandardMaterial) {   // wet layer: a clear coat over iris and pupil, so the eye catches the light
+      if (o.name === 'Lashes' && o.material) { o.material.depthWrite = false; o.renderOrder = 2; }
+      if (/^Cornea/.test(o.name) && o.material) {              // clear wet cornea: one soft highlight from the studio map, drawn after the iris, before the lashes
+        const m0 = o.material;
+        o.material = new THREE.MeshPhysicalMaterial({ map: m0.map, color: m0.color, transparent: true, depthWrite: false, roughness: m0.roughness ?? 0.15, metalness: 0,
+          ior: m0.ior || 1.4, specularIntensity: m0.specularIntensity ?? 1, clearcoat: 1, clearcoatRoughness: 0.03, envMap: corneaEnv, envMapIntensity: 1.4 });
+        o.renderOrder = 1;
+      }
+      if (!hasCornea && /^Eyeball/.test(o.name) && o.material && o.material.isMeshStandardMaterial) {   // wet layer: a clear coat over iris and pupil, so the eye catches the light
         const m0 = o.material; o.material = new THREE.MeshPhysicalMaterial({ map: m0.map, color: m0.color, vertexColors: m0.vertexColors, roughness: 0.32, metalness: 0, clearcoat: 1, clearcoatRoughness: 0.04 });
       }
+      if (skinActive) try { skinMesh(o); } catch (e) { gsPending = gsPending || e; }
       const g = o.geometry; tris += (g.index ? g.index.count : g.attributes.position.count) / 3;
       if (o.morphTargetDictionary) { morphMeshes.push(o); for (const n of Object.keys(o.morphTargetDictionary)) if (!morphNames.includes(n)) morphNames.push(n); }
     }
@@ -185,6 +480,8 @@ async function boot() {
     gltf.scene.updateMatrixWorld(true); const hp = head.getWorldPosition(new THREE.Vector3());
     orbit.target.set(hp.x, hp.y + 0.005, hp.z + 0.02); orbit.dist = 0.92; orbit.min = 0.32; orbit.max = 3.2; placeCamera();
   }
+  if (gsPending) { revertSkin(gsPending); gsPending = null; }
+  if (SKIN_LIGHT && skinActive) try { gltf.scene.updateMatrixWorld(true); aimKeyLight(head ? head.getWorldPosition(new THREE.Vector3()).add(new THREE.Vector3(0, -0.04, 0)) : c); } catch (e) { revertSkin(e); }
   const base = url.replace(/[^/]*$/, '');
   [info, clip, gains] = await Promise.all([json(base + 'head3d.json?b=' + BUILD), json('./pack3d/perf/capture.json'), json(base + 'drive_gains.json?b=' + BUILD)]);   // gains: measured on her real frames (w' = offset + gain * w)
   restW = (info && info.rest && info.rest.weights) || {};
@@ -282,8 +579,22 @@ function frame(now) {
   turnEyes();
   if (spin && !reduce) orbit.yaw = 70 * Math.sin(t * 0.35);
   placeCamera();
-  renderer.render(scene, camera);
+  if (skinActive) renderSkin(); else renderer.render(scene, camera);
   if (((now / 500) | 0) !== frame.tick) { frame.tick = (now / 500) | 0; $('stats').textContent = Math.round(tris).toLocaleString('en') + ' triangles, ' + morphNames.length + ' face shapes'; }
+}
+let gsFrames = 0, gsBlack = 0;
+function renderSkin() {   // the skin render, guarded: any failure switches to the old look and the frame is drawn again with it
+  try { syncSkinUniforms(); renderer.render(scene, camera); } catch (e) { gsPending = gsPending || e; }
+  if (!gsPending && ++gsFrames <= 12) try {
+    for (const p of renderer.info.programs || []) if (p.diagnostics && p.diagnostics.runnable === false) gsPending = 'program not runnable: ' + p.name;
+    if (gsFrames >= 4 && !gsPending) {   // a NaN in the shader shows as a pure black face: read a small patch in the middle of the view (her face) right after the render
+      const gl = renderer.getContext(), W = gl.drawingBufferWidth, Hh = gl.drawingBufferHeight, px = new Uint8Array(5 * 5 * 4);
+      gl.readPixels((W >> 1) - 2, (Hh >> 1) - 2, 5, 5, gl.RGBA, gl.UNSIGNED_BYTE, px);
+      let opaque = 0, black = 0; for (let i = 0; i < 25; i++) { if (px[i * 4 + 3] > 250) { opaque++; if (px[i * 4] + px[i * 4 + 1] + px[i * 4 + 2] === 0) black++; } }
+      if (opaque === 25 && black === 25) { if (++gsBlack >= 3) gsPending = 'black face in the middle of the view (NaN in the shader?)'; }
+    }
+  } catch (e) { /* the check itself must never break the page */ }
+  if (gsPending) { const why = gsPending; gsPending = null; revertSkin(why); renderer.render(scene, camera); }
 }
 function setMode(m, quiet) {
   mode = m; if (!quiet) t0 = performance.now();
@@ -298,7 +609,19 @@ $('wire').addEventListener('click', () => {
 });
 const force = {};
 window.malloryViewer = { force, orbit, setMode, get mode() { return mode; }, get morphNames() { return morphNames; }, w };
+Object.defineProperties(window.malloryViewer, { skinActive: { get: () => skinActive }, skinFail: { get: () => skinFail } });
+if (SKIN_ON) Object.assign(window.malloryViewer, { skin: SKIN, light: LIGHT, skinState, gsPatchShader, revertSkin, applySkin() {   // re-apply the material and light fields of SKIN / LIGHT after a live edit
+  if (!skinActive) return;
+  scene.traverse((o) => { if (!o.isMesh) return; for (const m of [].concat(o.material)) {
+    if (m.isMeshStandardMaterial) m.envMapIntensity = m.customProgramCacheKey().startsWith('gs-skin') ? SKIN.envIntensity : /^(Eyeball|Teeth)/.test(o.name) ? LIGHT.eyeEnv : LIGHT.envIntensity;
+    if (m.isMeshPhysicalMaterial && m.customProgramCacheKey().startsWith('gs-skin')) { m.ior = SKIN.ior; m.sheen = SKIN.sheen; m.sheenRoughness = SKIN.sheenRoughness; m.sheenColor.setRGB(...SKIN.sheenColor); m.aoMapIntensity = SKIN.aoIntensity; if (m.userData.gsBody) m.roughness = SKIN.bodyRoughness; }
+  } });
+  renderer.toneMappingExposure = LIGHT.exposure; hemiLight.intensity = LIGHT.hemi; keyLight.intensity = LIGHT.key; rimLight.intensity = LIGHT.rim;
+  keyLight.shadow.radius = LIGHT.shadowRadius; keyLight.shadow.bias = LIGHT.shadowBias; keyLight.shadow.normalBias = LIGHT.shadowNormalBias; aimKeyLight(keyLight.target.position.clone());
+} });
 boot();
+
+{ const b = document.getElementById('skinT'); if (b) { const on = new URLSearchParams(location.search).get('skin') === '1'; b.setAttribute('aria-pressed', String(on)); b.onclick = () => { const u = new URL(location.href); if (on) u.searchParams.delete('skin'); else u.searchParams.set('skin', '1'); location.href = u.toString(); }; } }
 </script>
 </body>
 </html>

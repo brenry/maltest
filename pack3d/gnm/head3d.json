@@ -107,6 +107,8 @@
   "Hair",
   "Lashes",
   "Jaw",
+  "CorneaL",
+  "CorneaR",
   "EyeL",
   "EyeR",
   "Head",
@@ -207,14 +209,26 @@
    "texture": "base_4k.png"
   },
   "EyeballL": {
-   "vertices": 795,
-   "triangles": 1512,
+   "vertices": 385,
+   "triangles": 744,
+   "morphs": 0,
+   "source": "GNM V4 fitted"
+  },
+  "CorneaL": {
+   "vertices": 410,
+   "triangles": 768,
    "morphs": 0,
    "source": "GNM V4 fitted"
   },
   "EyeballR": {
-   "vertices": 795,
-   "triangles": 1512,
+   "vertices": 385,
+   "triangles": 744,
+   "morphs": 0,
+   "source": "GNM V4 fitted"
+  },
+  "CorneaR": {
+   "vertices": 410,
+   "triangles": 768,
    "morphs": 0,
    "source": "GNM V4 fitted"
   },
@@ -255,15 +269,15 @@
    "triangles": 810,
    "morphs": 54,
    "morphTransfer": {
-    "nn_dist_mm_median": 0.95,
-    "nn_dist_mm_max": 7.66
+    "nn_dist_mm_median": 0.94,
+    "nn_dist_mm_max": 7.67
    }
   },
   "Hair": {
    "vertices": 27026,
    "triangles": 51246,
    "morphs": 0,
-   "source": "hair_hx_t6.glb :: HairSheet"
+   "source": "hair_hx_t7.glb :: HairSheet"
   },
   "Body": {
    "vertices": 10682,
@@ -275,8 +289,8 @@
    "vertices": 612,
    "triangles": 716,
    "morphs": 54,
-   "source": "lashes.npz",
-   "root_gap_mm_median": 0.84
+   "source": "lashes_v2.npz",
+   "root_gap_mm_median": 1.01
   }
  },
  "oral": {
@@ -301,7 +315,7 @@
    ]
   ],
   "also": {
-   "source": "hair_hx_t6.glb",
+   "source": "hair_hx_t7.glb",
    "frame": "gnm",
    "meshes": [
     [
@@ -321,7 +335,7 @@
  "sparse": {
   "thresholdMm": 0.02,
   "nonzeroPerMesh": {
-   "Face": 196118,
+   "Face": 195730,
    "TeethUpper": 0,
    "TeethLower": 52555,
    "Tongue": 17655,
@@ -338,8 +352,8 @@
     "cheekPuff": 5546,
     "cheekSquintLeft": 5784,
     "cheekSquintRight": 5775,
-    "eyeBlinkLeft": 2255,
-    "eyeBlinkRight": 2234,
+    "eyeBlinkLeft": 2051,
+    "eyeBlinkRight": 2050,
     "eyeLookDownLeft": 1542,
     "eyeLookDownRight": 1541,
     "eyeLookInLeft": 1419,
@@ -667,25 +681,176 @@
    }
   }
  },
- "bytes": 10353616,
+ "bytes": 10368484,
  "warnings": [
-  "rest_r12.json has no ARKit weights; default kept"
+  "rest_r11.json has no ARKit weights; default kept"
  ],
+ "gi": {
+  "rest_delta_max_mm": 1.993,
+  "restSmile_plus_eyes_smile_max_mm": 2.824,
+  "blink_fix_eyeBlinkLeft_max_mm": 3.315,
+  "blink_fix_eyeBlinkRight_max_mm": 3.691,
+  "blink_rest": {
+   "fraction": 0.12,
+   "lower_share": 1.0,
+   "restSmile_comp": 2.0,
+   "max_mm": 1.358
+  },
+  "ge_lids": {
+   "rest": {
+    "her_left": {
+     "upper_lid_over_iris_r": 0.569,
+     "lower_lid_over_iris_r": 0.964,
+     "opening_mm": 8.15,
+     "width_mm": 22.99,
+     "canthal_tilt_deg": 1.01,
+     "iris_r_mm": 5.32
+    },
+    "her_right": {
+     "upper_lid_over_iris_r": 0.607,
+     "lower_lid_over_iris_r": 0.988,
+     "opening_mm": 8.49,
+     "width_mm": 23.39,
+     "canthal_tilt_deg": 2.66,
+     "iris_r_mm": 5.32
+    }
+   },
+   "eyeBlinkLeft_1": {
+    "her_left": {
+     "upper_lid_over_iris_r": -0.969,
+     "lower_lid_over_iris_r": 1.04,
+     "opening_mm": 0.38,
+     "width_mm": 21.81,
+     "canthal_tilt_deg": -3.76,
+     "iris_r_mm": 5.32
+    },
+    "her_right": {
+     "upper_lid_over_iris_r": 0.607,
+     "lower_lid_over_iris_r": 0.988,
+     "opening_mm": 8.49,
+     "width_mm": 23.39,
+     "canthal_tilt_deg": 2.66,
+     "iris_r_mm": 5.32
+    }
+   },
+   "restSmile_1": {
+    "her_left": {
+     "upper_lid_over_iris_r": 0.589,
+     "lower_lid_over_iris_r": 0.715,
+     "opening_mm": 6.93,
+     "width_mm": 22.66,
+     "canthal_tilt_deg": -1.54,
+     "iris_r_mm": 5.32
+    },
+    "her_right": {
+     "upper_lid_over_iris_r": 0.59,
+     "lower_lid_over_iris_r": 0.554,
+     "opening_mm": 6.09,
+     "width_mm": 22.34,
+     "canthal_tilt_deg": 1.89,
+     "iris_r_mm": 5.32
+    }
+   }
+  },
+  "eyes": {
+   "tiles": "eye_*_d.png",
+   "size": 512,
+   "iris_gain": 1.0,
+   "split": "EyeballL/R = interior tile opaque; CorneaL/R = shell tile RGBA BLEND"
+  },
+  "gf_lash_shape": {
+   "upper_mm": [
+    3.6,
+    4.4,
+    5.2,
+    6.0,
+    5.0
+   ],
+   "lower_mm": [
+    0.0,
+    0.0,
+    2.0,
+    2.6,
+    2.2
+   ],
+   "curl_deg": 40.0,
+   "curl_start": 0.8,
+   "columns_mm": {
+    "upper_L": [
+     3.6,
+     3.78,
+     4.0,
+     4.25,
+     4.53,
+     4.82,
+     5.11,
+     5.39,
+     5.66,
+     5.92,
+     5.82,
+     5.57,
+     5.34,
+     5.16,
+     5.04
+    ],
+    "upper_R": [
+     3.9,
+     4.11,
+     4.35,
+     4.61,
+     4.89,
+     5.17,
+     5.44,
+     5.71,
+     5.96,
+     5.77,
+     5.53,
+     5.31,
+     5.15,
+     5.03
+    ],
+    "lower_L": [
+     0.0,
+     0.22,
+     1.01,
+     1.84,
+     2.19,
+     2.42,
+     2.58,
+     2.47,
+     2.37,
+     2.3
+    ],
+    "lower_R": [
+     0.0,
+     0.0,
+     0.43,
+     1.18,
+     1.97,
+     2.22,
+     2.44,
+     2.58,
+     2.46,
+     2.37,
+     2.3
+    ]
+   }
+  }
+ },
  "state": {
   "source": "Her head shape fitted by a parametric head model (GNM) to 20 frames of her real turnaround video; the nose outline is within 0.5 mm of her real profile",
-  "skin": "Her real skin, baked from the 20 turnaround frames and cleaned of baked shadows and seams, with fine pores and freckles projected from sharpened copies of her own frames (OpenArt), her eye makeup (dark upper lash line with a small wing, soft lower line, darker lashes), defined brows, and surface relief and shine maps",
+  "skin": "Her real skin, baked from the 20 turnaround frames and cleaned of baked shadows and seams, with fine pores and freckles projected from sharpened copies of her own frames (OpenArt), her eye makeup (dark upper lash line with a small wing, soft lower line, darker lashes), defined brows, and surface relief and shine maps. The button 'Realistic skin light' switches on skin that scatters light (warm shadow edges, light through ears and nostrils), studio lighting and soft shadows; it is new and has not been checked in a browser yet",
   "mouth": "32 teeth, gums, tongue and a dark mouth lining, built by Anyone3D from her real smile, closed and open frames and packed along her jaw arch; in her smile only the even upper row shows",
-  "eyes": "Eyeballs with her real dark brown iris (brightness set from the measured iris-to-white ratio in her frames), a wet clear layer, and eyelashes that follow her blinks",
+  "eyes": "Rebuilt from her frames: warm brown iris with a darker rim under a separate clear cornea, pupil centred, her almond lid shape, a blink that closes fully, and a dense dark mascara lash band on the upper lid",
   "hair": "Her photographed hair: sharpened copies of her own frames (front, three-quarter, profile) and 59 tracked 4K frames projected onto one smooth surface that follows her outline, so the strands and highlights are hers. Edges beside her right cheek are still rough and it ends at the shoulders",
   "body": "Shoulders and black top joined to the neck without a gap (arms still held out to the sides; hers rest on the desk)",
   "smile": "Resting face is relaxed with closed lips, as in her footage; the Smile button plays her real smile, fitted to 7 smile frames",
   "missing": [
-   "Hair: clean edges round the ears, full length down her back, soft strand fringe (strand-based hair is in work)",
-   "Skin light scattering on this page (it is already in the comparison renders)",
+   "Strand hair (real fibres with roots, coloured from her photographs): renders well in Blender, page renderer in work",
    "Her teeth from the close-up photo, and lower teeth when the mouth opens wide",
-   "Rebuilt eyes and a softer eye highlight",
    "Head shape refitted to her real stream footage",
-   "Arms resting on the desk, her real neckline"
+   "Arms resting on the desk, her real neckline",
+   "One soft eye highlight above the pupil"
   ]
  }
 }
