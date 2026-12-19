@@ -19,6 +19,12 @@
   .state { color: var(--muted); font-size: 13px; }
   .stage { position: relative; border: 1px solid var(--border); border-radius: 12px; overflow: hidden; background: #2a1c33 url(./pack/stage.jpg) top center / 100% auto no-repeat; aspect-ratio: 2 / 1; }   /* the still real frame is only the loading poster: the film draws over it */
   canvas { display: block; width: 100%; height: 100%; }
+  /* framing: the stage shows her head and shoulders, not the whole desk. The canvas is 1.6x the stage and shifted so the
+     window of the real frame on screen is x 450..1650, y 60..660 of 1920x960 (her face was 14 % of the width, now 23 %);
+     the poster below is the same window of the same real frame, so nothing jumps when the 3D stage takes over */
+  .stage { background-position: 62.5% 12.5%; background-size: 160% auto; }
+  .stage > canvas#view { position: absolute; left: -37.5%; top: -10%; width: 160%; height: 160%; }
+  .veil { place-content: end center; padding-bottom: 7%; }   /* the start button sits on her chest, not on her face */
   .veil { position: absolute; inset: 0; display: grid; place-items: center; background: oklch(18% 0.012 250 / 0.38); }
   .veil[hidden] { display: none; }
   button { font: inherit; cursor: pointer; }
