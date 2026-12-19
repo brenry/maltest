@@ -263,7 +263,7 @@
    "vertices": 35076,
    "triangles": 34212,
    "morphs": 0,
-   "source": "hair.glb :: Hair, HairCap"
+   "source": "hair_hv2.glb :: Hair, HairCap"
   },
   "Body": {
    "vertices": 10682,
@@ -301,7 +301,7 @@
    ]
   ],
   "also": {
-   "source": "hair.glb",
+   "source": "hair_hv2.glb",
    "frame": "gnm",
    "meshes": [
     [
@@ -671,20 +671,20 @@
    }
   }
  },
- "bytes": 7496528,
+ "bytes": 7545232,
  "warnings": [
-  "rest_r06.json has no ARKit weights; default kept"
+  "rest_r08.json has no ARKit weights; default kept"
  ],
  "state": {
   "source": "Her head shape fitted by a parametric head model (GNM) to 20 frames of her real turnaround video; the nose outline is within 0.5 mm of her real profile",
   "skin": "Her real skin, baked from the 20 turnaround frames, then cleaned in the same layout with an image tool (OpenArt): baked shadows under the eyes and beside the nose, blotches and seam lines removed; brows, lips and her mole kept in place",
   "mouth": "32 teeth, gums, tongue and a dark mouth lining, built by Anyone3D from her real smile, closed and open frames and packed along her jaw arch; in her smile only the even upper row shows",
   "eyes": "Eyeballs with her real dark brown iris (brightness set from the measured iris-to-white ratio in her frames), a wet clear layer, and eyelashes that follow her blinks",
-  "hair": "Hair grown on her scalp and matched to her real outline in the turnaround frames, drawn as strand cards",
+  "hair": "Hair grown on her scalp and matched to her real outline in the turnaround frames, drawn as strand cards, now in her copper-auburn colour with lighter ends",
   "body": "Shoulders and black top joined to the neck without a gap (arms still held out to the sides; hers rest on the desk)",
   "smile": "Resting face is relaxed with closed lips, as in her footage; the Smile button plays her real smile, fitted to 7 smile frames",
   "missing": [
-   "Her copper hair colour, parting and volume",
+   "Hair falling behind her left shoulder as one smooth sheet, with soft edges and sheen",
    "Lower teeth and tongue when the mouth opens wide",
    "Pores, freckles and her eye makeup (liner, fuller lashes)",
    "Arms resting on the desk, her real neckline"
