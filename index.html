@@ -81,18 +81,15 @@
 import { createAvatar } from './app/avatar.js';
 import { createBrain } from './app/brain.js';
 import { createMic } from './app/mic.js';
+import { createDirector } from './app/director.js';
 
 const $ = (id) => document.getElementById(id);
 const state = $('state'), caption = $('caption'), log = $('log');
-let avatar, brain, mic, audio = null, started = false, idleTimer = 0, lineText = '', lineStarted = 0, lineEnded = -1e9;
+let avatar, brain, mic, director = null, audio = null, started = false, lineText = '', lineStarted = 0, lineEnded = -1e9;
 
 function say(who, text) {
   const d = document.createElement('div'); d.className = 'msg ' + who; d.textContent = text;
   log.appendChild(d); log.scrollTop = log.scrollHeight;
-}
-function armIdle() {
-  clearTimeout(idleTimer);
-  idleTimer = setTimeout(() => { if (started && !audio) speak(brain.pick('idle')); }, 60000);
 }
 function speak(line) {
   if (!line) return;
@@ -100,7 +97,8 @@ function speak(line) {
   const a = new Audio(line.src); audio = a;
   caption.textContent = line.text; say('mal', line.text); state.textContent = 'Talking'; lineText = line.text; lineStarted = performance.now();
   avatar.speak(line.env, () => a.currentTime, line.mood);
-  const done = () => { if (audio !== a) return; audio = null; lineEnded = performance.now(); avatar.stopSpeaking(); state.textContent = 'Listening'; armIdle(); mic && mic.refresh();
+  director && director.startLine(line, () => a.currentTime);      // the director acts the line: nods, tilts, leans, laughs on its words
+  const done = () => { if (audio !== a) return; audio = null; lineEnded = performance.now(); avatar.stopSpeaking(); director && director.endLine(); state.textContent = 'Listening'; mic && mic.refresh();
     setTimeout(() => { if (!audio) caption.textContent = ''; }, 1800); };
   a.addEventListener('ended', done); a.addEventListener('error', done);
   a.play().catch(done); mic && mic.refresh();
@@ -108,13 +106,19 @@ function speak(line) {
 // the visitor started talking over her: stop at once and listen
 function interrupt() {
   if (!audio) return;
-  audio.pause(); audio = null; lineEnded = performance.now(); avatar.stopSpeaking(); caption.textContent = ''; state.textContent = 'Listening'; armIdle();
+  audio.pause(); audio = null; lineEnded = performance.now(); avatar.stopSpeaking(); director && director.interrupted(); caption.textContent = ''; state.textContent = 'Listening';
 }
 function hear(text) {
   text = text.trim(); if (!text || !started) return;
-  say('you', text); speak(brain.reply(text));
+  say('you', text);
+  if (audio) interrupt();                           // a typed message while she talks cuts her off too
+  const line = brain.reply(text);
+  if (!director) return speak(line);
+  state.textContent = 'Thinking';
+  director.visitorDone(() => speak(line));          // a short thinking beat, eyes away, then the answer
 }
 
+$('text').addEventListener('input', () => { if (started && director) director.visitorActive('typing'); });   // she listens while the visitor types
 $('form').addEventListener('submit', (e) => { e.preventDefault(); const t = $('text'); hear(t.value); t.value = ''; });
 $('start').addEventListener('click', () => { started = true; $('veil').hidden = true; speak(brain.pick('intro')); micBtn.hidden = !mic.supported; mic.start(); $('text').focus({ preventScroll: true }); });
 
@@ -126,6 +130,7 @@ for (const q of ['Hi Mallory!', 'Are you real?', 'Tell me a joke', 'Is that your
 const micState = $('micState'), micBtn = $('mic');
 mic = window.malloryMic = createMic({
   onHeard: (text) => hear(text),
+  onInterim: () => { if (director) director.visitorActive('voice'); },
   onState: (kind, text) => { micState.dataset.kind = kind; micState.textContent = text; if (kind === 'blocked' || kind === 'nomic') micBtn.hidden = true; },
   onBargeIn: interrupt,
   talking: () => ({ on: !!audio, text: lineText, startedAt: lineStarted, endedAt: lineEnded }),
@@ -140,6 +145,12 @@ try {
     (window.mallory = avatar = createAvatar($('view'), { packUrl: './pack/' })).ready,
   ]);
   brain = createBrain(lines);
+  director = window.malloryDirector = createDirector({
+    avatar,
+    onIdleLine: () => { if (started && !audio) speak(brain.pick('idle')); },
+    voice: () => (started && mic ? mic.debug() : null),
+  });
+  director.run();
   state.textContent = 'Ready'; $('start').disabled = false;
 } catch (err) {
   state.textContent = 'Could not load Mallory: ' + err.message;
