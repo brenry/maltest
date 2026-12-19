@@ -276,5 +276,56 @@
   "cj": 0.3180262967450763,
   "cp": 0.47308890030239176
  },
- "rest_head_roll_deg": -12.152787218378078
+ "rest_head_roll_deg": -12.152787218378078,
+ "expressions": {
+  "rest": {
+   "mouthSmileLeft": 0.55,
+   "mouthSmileRight": 0.5,
+   "cheekSquintLeft": 0.15,
+   "cheekSquintRight": 0.15
+  },
+  "smileSoft": {
+   "mouthSmileLeft": 0.6,
+   "mouthSmileRight": 0.55,
+   "cheekSquintLeft": 0.2,
+   "cheekSquintRight": 0.2
+  },
+  "smileBig": {
+   "mouthSmileLeft": 1,
+   "mouthSmileRight": 1,
+   "cheekSquintLeft": 0.5,
+   "cheekSquintRight": 0.5,
+   "jawOpen": 0.1
+  },
+  "laugh": {
+   "mouthSmileLeft": 1,
+   "mouthSmileRight": 1,
+   "cheekSquintLeft": 0.6,
+   "cheekSquintRight": 0.6,
+   "jawOpen": 0.35,
+   "browInnerUp": 0.2
+  },
+  "listen": {
+   "mouthSmileLeft": 0.45,
+   "mouthSmileRight": 0.4,
+   "browInnerUp": 0.15
+  },
+  "think": {
+   "mouthSmileLeft": 0.2,
+   "mouthSmileRight": 0.15,
+   "browInnerUp": 0.25,
+   "mouthPucker": 0.1
+  },
+  "talk": {
+   "mouthSmileLeft": 0.5,
+   "mouthSmileRight": 0.45,
+   "cheekSquintLeft": 0.15,
+   "cheekSquintRight": 0.15
+  }
+ },
+ "expressionsInfo": {
+  "version": 0,
+  "status": "FIRST ROUGH VERSION (hand-set on the old morphs). Will be replaced by weights fitted to her real frames; keys and format stay the same.",
+  "format": "expressions.<name> = { morphName: weight 0..1 } using the morph names of mallory.glb (MORPH_NAMES in app/stage3d.js). Apply as the base face of that state; visemes / blinks add on top."
+ }
 }

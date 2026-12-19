@@ -18,6 +18,7 @@
 import * as THREE from '../vendor/three.module.min.js';
 import { GLTFLoader } from '../vendor/GLTFLoader.js';
 import { analyseLine } from './director.js';
+import { speechShape } from './speech-shape.js';      // mouth timing and openness measured from her real talking
 
 const G = globalThis;
 const RAD = Math.PI / 180;
@@ -462,6 +463,8 @@ export function createAvatar(canvas, { packUrl = './pack3d/rig/', still: stillUr
     openV += (w * w * (target - open) - 2 * w * openV) * dt; open = clamp(open + openV * dt, 0, 1);
     artic += ((line && loud > 0.04 ? 1 : 0) - artic) * Math.min(1, dt * 14);            // lip shapes only while there is voice
     for (let i = 1; i < 4; i++) { const want = shape[i] * artic * (i === 3 ? 1 : clamp(0.35 + loud, 0, 1)), ww = i === 3 ? 40 : 24; lipV[i] += (ww * ww * (want - lip[i]) - 2 * ww * lipV[i]) * dt; lip[i] = clamp(lip[i] + lipV[i] * dt, 0, 1); }
+    const sp = line && line.speech ? line.speech.at(lt, mood, line.sp || (line.sp = [0, 0, 0, 0])) : null;   // her measured mouth (app/speech-shape.js) replaces the loudness guess
+    if (sp) { open = sp[0]; lip[1] = sp[1]; lip[2] = sp[2]; lip[3] = sp[3]; openV = lipV[1] = lipV[2] = lipV[3] = 0; }
 
     energy += ((line ? 1 : 0) - energy) * Math.min(1, dt * 2.5);
     loudFast += (loud - loudFast) * Math.min(1, dt * 11); loudSlow += (loud - loudSlow) * Math.min(1, dt * 1.7);
@@ -588,6 +591,7 @@ export function createAvatar(canvas, { packUrl = './pack3d/rig/', still: stillUr
     get mode() { return mode; },
     speak(env, clock, m = 'smile', text = '') {
       line = { env, clock, keys: visemeTrack(text, env) }; mood = m; quiet = 0; if (blinkPhase < 0 && blinkT > 0.4) blinkT = 0.12;
+      line.speech = speechShape(text, env, analyseLine);
       if (post.auto && !reduced && post.name === 'relaxed_back' && Math.random() < 0.7) setPosture(Math.random() < 0.5 ? 'upright' : 'leaning_in');
     },
     stopSpeaking() { line = null; spoke = t; post.next = Math.max(post.next, t + rnd(3, 7)); },

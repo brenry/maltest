@@ -29,6 +29,7 @@ export function mouthAt(env, t) {
   return Math.pow(v(a) * (1 - f) + v(a + 1) * f, 0.75);
 }
 
+const LIP_UP = [78, 191, 80, 81, 82, 13, 312, 311, 310, 415, 308], LIP_LOW = [78, 95, 88, 178, 87, 14, 317, 402, 318, 324, 308];
 export const MORPHS = ['jawOpen', 'smile', 'round', 'blink', 'brow'];
 /** what she may do. Turning is limited to what the real clip shows of her (yaw -1..+14.5, pitch -9..+11, roll -3..+13 degrees from frame 14). */
 export const L = { yaw: [-6, 12], pitch: [-7, 8], roll: [-5, 9], lean: [-4, 4], sway: [-3, 3] };
@@ -107,6 +108,10 @@ export function deform(m, p = {}) {
   // a head or body that comes nearer grows: its gaussians grow with it, so no gaps open between them
   const det = (Q) => Math.cbrt(Math.abs(Q[0] * (Q[5] * Q[10] - Q[6] * Q[9]) - Q[1] * (Q[4] * Q[10] - Q[6] * Q[8]) + Q[2] * (Q[4] * Q[9] - Q[5] * Q[8])));
   const sM = det(M), sB = det(B);
+  // the opening between the lips now (head frame): upper and lower inner lip line as y over x, so the inside of the mouth shows only there
+  let lipU = null, lipL = null;
+  if (!abs) { const line = (ids) => ids.map((i) => [Vd[i * 3], Vd[i * 3 + 1]]).sort((a, b) => a[0] - b[0]); lipU = line(LIP_UP); lipL = line(LIP_LOW); }
+  const yAt = (ln, x) => { let j = 1; while (j < ln.length - 1 && ln[j][0] < x) j++; const a = ln[j - 1], b = ln[j], f = clamp((x - a[0]) / Math.max(1e-6, b[0] - a[0]), 0, 1); return a[1] + f * (b[1] - a[1]); };
   let zmin = 1e9, zmax = -1e9;
   for (let i = 0; i < n; i++) {
     const k = kind[i]; let x, y, zz, al = alpha[i] / 255;
@@ -118,7 +123,9 @@ export function deform(m, p = {}) {
       let X = pos[i * 3], Y = pos[i * 3 + 1], Z = pos[i * 3 + 2];
       if (k === 0) { x = X; y = Y; zz = Z; }
       else {
-        if (k === 4) { X += cx; Y += cy; Z += cz; al *= abs && p.open != null ? p.open : openA; } else if (k === 3) al *= eyeA;
+        if (k === 4) { X += cx; Y += cy; Z += cz; al *= abs && p.open != null ? p.open : openA;
+          if (lipU) { const x0 = lipU[0][0], x1 = lipU[lipU.length - 1][0]; al *= X < x0 || X > x1 ? 0 : sm((yAt(lipU, X) - Y) / 1.2 + 0.6) * sm((Y - yAt(lipL, X)) / 1.2 + 0.6); }
+        } else if (k === 3) al *= eyeA;
         const wh = whead[i] / 255;
         x = X + wh * (M[0] * X + M[1] * Y + M[2] * Z + M[3] - X); y = Y + wh * (M[4] * X + M[5] * Y + M[6] * Z + M[7] - Y); zz = Z + wh * (M[8] * X + M[9] * Y + M[10] * Z + M[11] - Z);
       }

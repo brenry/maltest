@@ -84,7 +84,7 @@ import { createDirector } from './app/director.js';
 
 const $ = (id) => document.getElementById(id);
 const state = $('state'), caption = $('caption'), log = $('log');
-let avatar, brain, mic, director = null, audio = null, started = false, lineText = '', lineStarted = 0, lineEnded = -1e9;
+let avatar, brain, mic, director = null, audio = null, started = false, lineText = '', lineEnv = '', lineStarted = 0, lineEnded = -1e9;
 
 function say(who, text) {
   const d = document.createElement('div'); d.className = 'msg ' + who; d.textContent = text;
@@ -94,8 +94,8 @@ function speak(line) {
   if (!line) return;
   if (audio) { audio.pause(); audio = null; }
   const a = new Audio(line.src); audio = a;
-  caption.textContent = line.text; say('mal', line.text); state.textContent = 'Talking'; lineText = line.text; lineStarted = performance.now();
-  avatar.speak(line.env, () => a.currentTime, line.mood, line.text);   // the words too: her lips shape oo, ee, m/b/p from them
+  caption.textContent = line.text; say('mal', line.text); state.textContent = 'Talking'; lineText = line.spoken || line.text; lineEnv = line.env || ''; lineStarted = performance.now();
+  avatar.speak(line.env, () => a.currentTime, line.mood, line.spoken || line.text);   // the words too: her lips shape oo, ee, m/b/p from them
   director && director.startLine(line, () => a.currentTime);      // the director acts the line: nods, tilts, leans, laughs on its words
   const done = () => { if (audio !== a) return; audio = null; lineEnded = performance.now(); avatar.stopSpeaking(); director && director.endLine(); state.textContent = 'Listening'; mic && mic.refresh();
     setTimeout(() => { if (!audio) caption.textContent = ''; }, 1800); };
@@ -132,7 +132,7 @@ mic = window.malloryMic = createMic({
   onInterim: () => { if (director) director.visitorActive('voice'); },
   onState: (kind, text) => { micState.dataset.kind = kind; micState.textContent = text; if (kind === 'blocked' || kind === 'nomic') micBtn.hidden = true; },
   onBargeIn: interrupt,
-  talking: () => ({ on: !!audio, text: lineText, startedAt: lineStarted, endedAt: lineEnded }),
+  talking: () => ({ on: !!audio, text: lineText, startedAt: lineStarted, endedAt: lineEnded, env: lineEnv, at: audio ? audio.currentTime : 0 }),   // env + at: the mic learns how loud her own voice arrives
 });
 if (mic.supported) {
   micBtn.addEventListener('click', () => { const off = mic.toggleMute(); micBtn.textContent = off ? 'Mic off' : 'Mic on'; micBtn.setAttribute('aria-pressed', String(off)); });
