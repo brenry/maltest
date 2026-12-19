@@ -96,6 +96,12 @@ const stage = $('stage'), canvas = $('view');
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const q = new URLSearchParams(location.search);
 const SOURCES = [q.get('glb'), './pack3d/head/mallory.glb'].filter(Boolean);
+if (q.get('hero') === '1') {   // ?hero=1: the lit hero renderer (app/stage-hero.js: light presets, skin/eye/mouth shading, hair strands, her real capture) instead of this plain viewer
+  const hero = window.malloryHero = (await import('./app/stage-hero.js')).createAvatar(canvas, { shot: q.get('shot') || 'portrait' });
+  hero.ready.then(() => { $('load').hidden = true; $('hint').hidden = false; $('stats').textContent = hero.stats.triangles.toLocaleString('en') + ' triangles, lit, ' + hero.stats.light + ' light'; }, (e) => { $('loadText').textContent = 'The lit 3D head could not start: ' + e.message; });
+  for (const b of document.querySelectorAll('[data-mode]')) b.addEventListener('click', () => hero.setMode({ smile: 'smile', clip: 'idle', still: 'idle', blink: 'idle', jaw: 'laugh' }[b.dataset.mode]));
+  await new Promise(() => {});   // the plain viewer below does not start
+}
 
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
 renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2));
