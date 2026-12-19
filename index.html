@@ -41,6 +41,11 @@
   .ghost[hidden] { display: none; }
   .chips { display: flex; flex-wrap: wrap; gap: 8px; }
   .chip { background: transparent; border: 1px solid var(--border); color: var(--muted); border-radius: 999px; padding: 5px 12px; font-size: 14px; }
+  .mic-state { margin: 0; padding: 10px 14px 0; font-size: 14px; color: var(--fg); min-height: 31px; }
+  .mic-state[data-kind=listening]::before { content: ''; display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--accent); margin-right: 8px; vertical-align: 1px; }
+  .mic-state[data-kind=blocked], .mic-state[data-kind=unsupported], .mic-state[data-kind=nomic], .mic-state[data-kind=trouble] { color: oklch(45% 0.16 28); }
+  .mic-state:empty { display: none; }
+  .ghost, .cta { min-height: 44px; }
   .note { color: var(--muted); font-size: 13px; margin: 0; }
   @media (prefers-reduced-motion: reduce) { .log { scroll-behavior: auto; } }
 </style>
@@ -60,9 +65,10 @@
 
   <section class="chat" data-od-id="chat">
     <div class="log" id="log"></div>
+    <p class="mic-state" id="micState" data-od-id="mic-state" aria-live="polite"></p>
     <form id="form" autocomplete="off">
       <input type="text" id="text" placeholder="Type to Mallory…" aria-label="Message to Mallory" maxlength="200">
-      <button type="button" class="ghost" id="mic" aria-pressed="false" hidden>Mic</button>
+      <button type="button" class="ghost" id="mic" aria-pressed="false" hidden data-od-id="mic-toggle">Mic on</button>
       <button type="submit" class="ghost">Send</button>
     </form>
   </section>
@@ -74,10 +80,11 @@
 <script type="module">
 import { createAvatar } from './app/avatar.js';
 import { createBrain } from './app/brain.js';
+import { createMic } from './app/mic.js';
 
 const $ = (id) => document.getElementById(id);
 const state = $('state'), caption = $('caption'), log = $('log');
-let avatar, brain, audio = null, started = false, idleTimer = 0;
+let avatar, brain, mic, audio = null, started = false, idleTimer = 0, lineText = '', lineStarted = 0, lineEnded = -1e9;
 
 function say(who, text) {
   const d = document.createElement('div'); d.className = 'msg ' + who; d.textContent = text;
@@ -91,12 +98,17 @@ function speak(line) {
   if (!line) return;
   if (audio) { audio.pause(); audio = null; }
   const a = new Audio(line.src); audio = a;
-  caption.textContent = line.text; say('mal', line.text); state.textContent = 'Talking';
+  caption.textContent = line.text; say('mal', line.text); state.textContent = 'Talking'; lineText = line.text; lineStarted = performance.now();
   avatar.speak(line.env, () => a.currentTime, line.mood);
-  const done = () => { if (audio !== a) return; audio = null; avatar.stopSpeaking(); state.textContent = 'Listening'; armIdle();
+  const done = () => { if (audio !== a) return; audio = null; lineEnded = performance.now(); avatar.stopSpeaking(); state.textContent = 'Listening'; armIdle(); mic && mic.refresh();
     setTimeout(() => { if (!audio) caption.textContent = ''; }, 1800); };
   a.addEventListener('ended', done); a.addEventListener('error', done);
-  a.play().catch(done);
+  a.play().catch(done); mic && mic.refresh();
+}
+// the visitor started talking over her: stop at once and listen
+function interrupt() {
+  if (!audio) return;
+  audio.pause(); audio = null; lineEnded = performance.now(); avatar.stopSpeaking(); caption.textContent = ''; state.textContent = 'Listening'; armIdle();
 }
 function hear(text) {
   text = text.trim(); if (!text || !started) return;
@@ -104,23 +116,22 @@ function hear(text) {
 }
 
 $('form').addEventListener('submit', (e) => { e.preventDefault(); const t = $('text'); hear(t.value); t.value = ''; });
-$('start').addEventListener('click', () => { started = true; $('veil').hidden = true; speak(brain.pick('intro')); $('text').focus({ preventScroll: true }); });
+$('start').addEventListener('click', () => { started = true; $('veil').hidden = true; speak(brain.pick('intro')); micBtn.hidden = !mic.supported; mic.start(); $('text').focus({ preventScroll: true }); });
 
 for (const q of ['Hi Mallory!', 'Are you real?', 'Tell me a joke', 'Is that your voice?', 'What about that fire?']) {
   const b = document.createElement('button'); b.className = 'chip'; b.type = 'button'; b.textContent = q;
   b.addEventListener('click', () => hear(q)); $('chips').appendChild(b);
 }
 
-const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-if (SR) {
-  const mic = $('mic'); mic.hidden = false; let rec = null;
-  mic.addEventListener('click', () => {
-    if (rec) { rec.stop(); return; }
-    rec = new SR(); rec.lang = 'en-US'; rec.interimResults = false;
-    rec.onresult = (e) => hear(e.results[0][0].transcript);
-    rec.onend = rec.onerror = () => { rec = null; mic.setAttribute('aria-pressed', 'false'); };
-    mic.setAttribute('aria-pressed', 'true'); rec.start();
-  });
+const micState = $('micState'), micBtn = $('mic');
+mic = window.malloryMic = createMic({
+  onHeard: (text) => hear(text),
+  onState: (kind, text) => { micState.dataset.kind = kind; micState.textContent = text; if (kind === 'blocked' || kind === 'nomic') micBtn.hidden = true; },
+  onBargeIn: interrupt,
+  talking: () => ({ on: !!audio, text: lineText, startedAt: lineStarted, endedAt: lineEnded }),
+});
+if (mic.supported) {
+  micBtn.addEventListener('click', () => { const off = mic.toggleMute(); micBtn.textContent = off ? 'Mic off' : 'Mic on'; micBtn.setAttribute('aria-pressed', String(off)); });
 }
 
 try {
