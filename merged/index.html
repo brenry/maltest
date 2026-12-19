@@ -1,0 +1,487 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<title>Mallory — Merged (r0 seed)</title>
+<style>
+  :root {
+    --bg: oklch(99% 0.002 240);
+    --surface: oklch(100% 0 0);
+    --fg: oklch(18% 0.012 250);
+    --muted: oklch(54% 0.012 250);
+    --border: oklch(92% 0.005 250);
+    --accent: oklch(58% 0.18 255);
+    --font-display: -apple-system, BlinkMacSystemFont, 'SF Pro Display', system-ui, sans-serif;
+    --font-body: -apple-system, BlinkMacSystemFont, 'SF Pro Text', system-ui, sans-serif;
+
+    /* Derived */
+    --fg-soft: oklch(36% 0.012 250);
+    --tint: oklch(97.5% 0.004 250);
+    --accent-strong: oklch(50% 0.18 255);
+    --on-accent: oklch(99% 0.002 240);
+    --warn: oklch(46% 0.13 40);
+    --warn-bg: oklch(96.5% 0.025 60);
+    --scrim: oklch(18% 0.012 250 / 0.62);
+    --stage-bg: oklch(24% 0.02 310);
+    --radius: 14px;
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; }
+  body {
+    margin: 0; background: var(--bg); color: var(--fg);
+    font-family: var(--font-body); font-size: 16px; line-height: 1.5;
+    font-variant-numeric: tabular-nums; -webkit-font-smoothing: antialiased;
+  }
+  h1, h2 { font-family: var(--font-display); letter-spacing: -0.02em; margin: 0; }
+  button, input, select { font: inherit; color: inherit; }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  [hidden] { display: none !important; }
+
+  .app {
+    height: 100dvh; display: grid; grid-template-rows: auto 1fr;
+    max-width: 1180px; margin: 0 auto; padding: 0 20px;
+  }
+  .bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 0; }
+  .brand { display: flex; align-items: baseline; gap: 10px; min-width: 0; }
+  .brand h1 { font-size: 18px; font-weight: 650; }
+  .brand span { font-size: 13px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .bar-actions { display: flex; gap: 8px; }
+
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+    min-height: 40px; padding: 0 14px; border-radius: 10px;
+    border: 1px solid var(--border); background: var(--surface); cursor: pointer;
+    font-size: 14px; font-weight: 550; white-space: nowrap;
+  }
+  .btn:hover { border-color: var(--fg-soft); }
+  .btn:disabled { color: var(--muted); cursor: default; border-color: var(--border); }
+  .btn.primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+  .btn.primary:hover { background: var(--accent-strong); border-color: var(--accent-strong); }
+  .btn.dark { background: var(--fg); border-color: var(--fg); color: var(--bg); }
+  .btn.dark:hover { background: var(--fg-soft); border-color: var(--fg-soft); }
+  .btn.icon { width: 44px; min-height: 44px; padding: 0; }
+  .btn[aria-pressed="true"] { background: var(--fg); border-color: var(--fg); color: var(--bg); }
+  .btn svg { width: 18px; height: 18px; flex: none; }
+
+  .main { min-height: 0; display: grid; grid-template-columns: minmax(0, auto) minmax(320px, 400px); gap: 24px; padding-bottom: 20px; justify-content: center; }
+
+  /* Portrait */
+  .portrait { min-height: 0; display: flex; flex-direction: column; gap: 10px; align-items: center; }
+  .frame {
+    position: relative; min-height: 0; flex: 1 1 auto; aspect-ratio: 1244 / 1660; max-width: 100%;
+    border-radius: var(--radius); overflow: hidden; background: var(--stage-bg); border: 1px solid var(--border);
+  }
+  .frame canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+  .frame img.poster { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 30%; }
+  .caption {
+    position: absolute; left: 12px; right: 12px; bottom: 12px; padding: 10px 14px; border-radius: 10px;
+    background: var(--scrim); color: var(--on-accent); font-size: 17px; line-height: 1.4; text-wrap: pretty;
+  }
+  .caption .w { opacity: 0.62; }
+  .caption .w.said { opacity: 1; }
+  .status { position: absolute; left: 12px; top: 12px; padding: 4px 10px; border-radius: 999px; background: var(--scrim); color: var(--on-accent); font-size: 12px; font-weight: 600; letter-spacing: 0.02em; }
+  .disclosure { margin: 0; font-size: 13px; color: var(--muted); text-align: center; }
+
+  .gate {
+    position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: flex-end;
+    gap: 12px; padding: 24px; text-align: center; color: var(--on-accent);
+    background: linear-gradient(to top, var(--scrim) 0%, oklch(18% 0.012 250 / 0.25) 55%, oklch(18% 0.012 250 / 0) 100%);
+  }
+  .gate h2 { font-size: clamp(24px, 4vw, 32px); font-weight: 650; }
+  .gate p { margin: 0; max-width: 34ch; font-size: 15px; }
+  .gate .btn { min-height: 48px; padding: 0 22px; font-size: 16px; }
+  .progress { width: min(240px, 70%); height: 4px; border-radius: 2px; background: oklch(99% 0.002 240 / 0.3); overflow: hidden; }
+  .progress i { display: block; height: 100%; width: 0%; background: var(--on-accent); transition: width 0.2s; }
+  .problem { background: var(--warn-bg); color: var(--warn); border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; font-size: 14px; max-width: 40ch; }
+
+  /* Conversation */
+  .panel { min-height: 0; display: grid; grid-template-rows: 1fr auto auto; gap: 12px; }
+  .log {
+    min-height: 0; overflow-y: auto; border: 1px solid var(--border); border-radius: var(--radius);
+    background: var(--surface); padding: 16px; display: flex; flex-direction: column; gap: 14px;
+  }
+  .log .empty { margin: auto 0; color: var(--muted); font-size: 15px; }
+  .turn { margin: 0; }
+  .turn .who { display: block; font-size: 12px; font-weight: 650; color: var(--muted); letter-spacing: 0.03em; text-transform: uppercase; margin-bottom: 2px; }
+  .turn.you p { color: var(--fg-soft); }
+  .turn p { margin: 0; text-wrap: pretty; }
+  .turn .note { font-size: 13px; color: var(--muted); margin-top: 4px; }
+  .turn.error p { color: var(--warn); }
+
+  .chips { display: flex; gap: 8px; flex-wrap: wrap; }
+  .chip {
+    min-height: 36px; padding: 0 12px; border-radius: 999px; border: 1px solid var(--border);
+    background: var(--surface); font-size: 14px; cursor: pointer; color: var(--fg-soft);
+  }
+  .chip:hover { border-color: var(--fg-soft); color: var(--fg); }
+
+  .composer { display: grid; grid-template-columns: 1fr auto auto; gap: 8px; }
+  .composer input {
+    min-width: 0; min-height: 44px; padding: 0 14px; border-radius: 10px; border: 1px solid var(--border); background: var(--surface);
+  }
+  .composer input::placeholder { color: var(--muted); }
+  .composer input:hover { border-color: var(--fg-soft); }
+  .hint { margin: 0; font-size: 13px; color: var(--muted); min-height: 1.5em; }
+
+  /* Settings */
+  dialog { border: 1px solid var(--border); border-radius: var(--radius); padding: 0; width: min(520px, calc(100vw - 32px)); background: var(--surface); color: var(--fg); }
+  dialog::backdrop { background: var(--scrim); }
+  .sheet { padding: 20px; display: grid; gap: 18px; }
+  .sheet header { display: flex; justify-content: space-between; align-items: center; }
+  .sheet h2 { font-size: 20px; font-weight: 650; }
+  fieldset { border: 0; padding: 0; margin: 0; display: grid; gap: 10px; }
+  legend { padding: 0; font-weight: 650; font-size: 14px; margin-bottom: 8px; }
+  .opt { display: flex; gap: 10px; align-items: flex-start; font-size: 15px; }
+  .opt input { margin-top: 4px; accent-color: var(--accent); }
+  .opt small, .field small { display: block; color: var(--muted); font-size: 13px; }
+  .field { display: grid; gap: 4px; font-size: 14px; }
+  .field input, .field select { min-height: 40px; padding: 0 10px; border-radius: 8px; border: 1px solid var(--border); background: var(--surface); }
+  .field input:hover, .field select:hover { border-color: var(--fg-soft); }
+  .sheet hr { border: 0; border-top: 1px solid var(--border); margin: 0; }
+  .about { font-size: 14px; color: var(--fg-soft); margin: 0; }
+  .sheet footer { display: flex; justify-content: flex-end; gap: 8px; }
+
+  @media (max-width: 860px) {
+    .app { padding: 0 12px; height: auto; min-height: 100dvh; }
+    .main { grid-template-columns: 1fr; gap: 12px; }
+    .frame { flex: none; width: 100%; aspect-ratio: auto; height: min(58dvh, 133vw); }
+    .log { max-height: 34dvh; min-height: 120px; }
+    .brand span { display: none; }
+    .composer { position: sticky; bottom: 0; background: var(--bg); padding: 8px 0 max(8px, env(safe-area-inset-bottom)); }
+  }
+  @media (prefers-reduced-motion: reduce) { .progress i { transition: none; } }
+</style>
+</head>
+<body>
+<div class="app" data-od-id="app">
+  <header class="bar" data-od-id="top-bar">
+    <div class="brand">
+      <h1>Mallory</h1>
+      <span>Digital twin, test build</span>
+    </div>
+    <div class="bar-actions">
+      <button class="btn" id="soundBtn" type="button" aria-pressed="false" data-od-id="sound-toggle">Sound on</button>
+      <button class="btn" id="settingsBtn" type="button" data-od-id="settings-open">Settings</button>
+    </div>
+  </header>
+
+  <main class="main">
+    <section class="portrait" data-od-id="portrait" aria-label="Mallory">
+      <div class="frame" id="frame">
+        <img class="poster" id="poster" src="pack/poster.jpg" alt="Mallory, an AI likeness, looking at the camera in a purple-lit room" width="1244" height="1660">
+        <canvas id="stage" aria-hidden="true"></canvas>
+        <div class="status" id="status" hidden></div>
+        <div class="caption" id="caption" aria-hidden="true" hidden></div>
+        <div class="gate" id="gate" data-od-id="start-gate">
+          <h2>Talk to Mallory</h2>
+          <p id="gateText">She is an AI likeness of Mallory, made with her agreement. Loading her now.</p>
+          <div class="progress" id="progress" role="progressbar" aria-label="Loading" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i id="progressBar"></i></div>
+          <button class="btn primary" id="startBtn" type="button" hidden>Say hello</button>
+          <div class="problem" id="problem" role="alert" hidden></div>
+        </div>
+      </div>
+      <p class="disclosure" data-od-id="disclosure">AI likeness of Mallory, made with her agreement. This is not the real person speaking.</p>
+    </section>
+
+    <section class="panel" data-od-id="conversation" aria-label="Conversation">
+      <div class="log" id="log" role="log" aria-live="polite" aria-label="What was said">
+        <p class="empty" id="logEmpty">Nothing said yet. Type a message, tap the microphone, or pick one of the starters below.</p>
+      </div>
+      <div class="chips" id="chips" data-od-id="starters">
+        <button class="chip" type="button">Who are you?</button>
+        <button class="chip" type="button">How were you made?</button>
+        <button class="chip" type="button">Do a mouth test</button>
+        <button class="chip" type="button">Tell me a joke</button>
+      </div>
+      <div>
+        <form class="composer" id="composer" data-od-id="composer" autocomplete="off">
+          <input id="text" type="text" inputmode="text" enterkeyhint="send" placeholder="Say something to Mallory" aria-label="Your message" maxlength="600" disabled>
+          <button class="btn icon" id="micBtn" type="button" aria-label="Speak with your microphone" aria-pressed="false" hidden disabled>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>
+          </button>
+          <button class="btn dark" id="sendBtn" type="submit" disabled>Send</button>
+        </form>
+        <p class="hint" id="hint" aria-live="polite"></p>
+      </div>
+    </section>
+  </main>
+</div>
+
+<dialog id="settings" aria-labelledby="settingsTitle" data-od-id="settings">
+  <form class="sheet" method="dialog" id="settingsForm">
+    <header>
+      <h2 id="settingsTitle">Settings</h2>
+      <button class="btn" type="button" id="settingsClose">Close</button>
+    </header>
+
+    <fieldset>
+      <legend>What answers</legend>
+      <label class="opt"><input type="radio" name="mode" value="demo" checked>
+        <span>Scripted demo<small>A small set of written lines, spoken in her cloned voice. Nothing leaves this page.</small></span></label>
+      <label class="opt"><input type="radio" name="mode" value="endpoint">
+        <span>Your own model<small>Any OpenAI-compatible address. Free replies are spoken with a voice from your browser, not her cloned voice.</small></span></label>
+    </fieldset>
+
+    <fieldset id="endpointFields" hidden>
+      <label class="field">Preset
+        <select id="preset"><option value="">Custom</option></select>
+        <small id="presetHint"></small>
+      </label>
+      <label class="field">Address
+        <input id="baseUrl" type="url" placeholder="http://localhost:11434/v1" spellcheck="false">
+      </label>
+      <label class="field">Model
+        <input id="model" type="text" placeholder="llama3.2" spellcheck="false">
+      </label>
+      <label class="field">Key (only if the service needs one)
+        <input id="apiKey" type="password" autocomplete="off" spellcheck="false">
+        <small>Kept in this browser's storage and sent only to the address above.</small>
+      </label>
+    </fieldset>
+
+    <hr>
+    <fieldset>
+      <legend>Browser voice for free replies</legend>
+      <label class="field">Voice
+        <select id="voice"><option value="">Best available</option></select>
+      </label>
+    </fieldset>
+
+    <hr>
+    <p class="about">The microphone uses your browser's speech recognition. In Chrome that sends the audio to Google to be turned into text. Typing sends nothing anywhere in demo mode.</p>
+
+    <footer>
+      <button class="btn dark" type="submit" id="settingsSave">Save</button>
+    </footer>
+  </form>
+</dialog>
+
+<script type="module">
+import { createStage } from './engine/stage.js';
+import { createMouthDriver } from './engine/mouth.js';
+import { visemeTargets, createSpeaker, loadLexicon, planTimeline, retime } from './engine/speech.js';
+import { createBrain, createSentenceStream, parseReply, loadConfig, saveConfig, PRESETS, createListener } from './engine/brain.js';
+
+const $ = (id) => document.getElementById(id);
+const el = {
+  frame: $('frame'), canvas: $('stage'), poster: $('poster'), gate: $('gate'), gateText: $('gateText'), progress: $('progress'), bar: $('progressBar'),
+  start: $('startBtn'), problem: $('problem'), status: $('status'), caption: $('caption'), log: $('log'), logEmpty: $('logEmpty'),
+  chips: $('chips'), composer: $('composer'), text: $('text'), mic: $('micBtn'), send: $('sendBtn'), hint: $('hint'),
+  sound: $('soundBtn'), settingsBtn: $('settingsBtn'), settings: $('settings'), settingsForm: $('settingsForm'), settingsClose: $('settingsClose'),
+  endpointFields: $('endpointFields'), preset: $('preset'), presetHint: $('presetHint'), baseUrl: $('baseUrl'), model: $('model'), apiKey: $('apiKey'), voice: $('voice'),
+};
+const store = (() => { try { localStorage.setItem('mallory-next.t', '1'); localStorage.removeItem('mallory-next.t'); return localStorage; } catch { return null; } })();
+const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+let stage = null, driver = null, voiceLines = {}, introLine = null;
+let soundOn = true, started = false, turn = 0, abort = null, lastTimeline = null;
+let voiceName = store?.getItem('mallory-next.voice') || '';
+const brain = createBrain({ ...loadConfig(store), demoWordDelayMs: 0 }, store);
+
+// ------------------------------------------------------------------------------------------ small UI helpers
+function setStatus(s) { el.status.hidden = !s; el.status.textContent = s || ''; }
+function setHint(s) { el.hint.textContent = s || ''; }
+function addTurn(who, text, cls) {
+  el.logEmpty.hidden = true;
+  const d = document.createElement('div'); d.className = 'turn ' + (cls || '');
+  const w = document.createElement('span'); w.className = 'who'; w.textContent = who;
+  const p = document.createElement('p'); p.textContent = text;
+  d.append(w, p); el.log.append(d); el.log.scrollTop = el.log.scrollHeight;
+  return { root: d, p, note(t) { const n = document.createElement('p'); n.className = 'note'; n.textContent = t; d.append(n); el.log.scrollTop = el.log.scrollHeight; } };
+}
+function showCaption(text, timeline) {
+  el.caption.replaceChildren();
+  if (!text) { el.caption.hidden = true; return; }
+  const words = timeline?.words?.length ? timeline.words : null;
+  if (!words) { el.caption.textContent = text; }
+  else {
+    let at = 0;
+    words.forEach((w, i) => {
+      if (w.charStart > at) el.caption.append(text.slice(at, w.charStart));
+      const s = document.createElement('span'); s.className = 'w'; s.dataset.i = i; s.textContent = text.slice(w.charStart, w.charEnd);
+      el.caption.append(s); at = w.charEnd;
+    });
+    if (at < text.length) el.caption.append(text.slice(at));
+  }
+  el.caption.hidden = false;
+}
+
+// ------------------------------------------------------------------------------------------ speech
+const speaker = createSpeaker({
+  onStart({ text, timeline }) { showCaption(text, timeline); setStatus('Speaking'); },
+  onWord(_w, i) { for (const s of el.caption.querySelectorAll('.w')) if (+s.dataset.i <= i) s.classList.add('said'); },
+  onEnd() { setStatus(''); },
+});
+
+// One piece of speech: her recorded cloned voice when this exact line exists, else the browser's voice, else silent mouthing.
+async function speak(text) {
+  if (!text) return { completed: true };
+  stage.toIdle();
+  await stage.whenSpeakable(1200);
+  const clip = voiceLines[text];
+  if (!soundOn) return speaker.speakSilent(text);
+  if (clip) {
+    let tl = planTimeline(text, { duration: clip.dur });
+    if (clip.anchors?.length) tl = retime(tl, clip.anchors);
+    const r = await speaker.speakClip({ url: clip.src, text, timeline: tl });
+    if (r.completed || r.reason === 'stopped') return r;
+  }
+  const r = await speaker.speakTTS(text, { voiceName: voiceName || undefined });
+  if (r.completed || r.reason === 'stopped') return r;
+  return speaker.speakSilent(text);          // no voice available: she still mouths the words and the caption shows them
+}
+
+async function respond(userText, { show = true } = {}) {
+  const my = ++turn;
+  abort?.abort(); abort = new AbortController();
+  speaker.stop(); ears?.abort();
+  if (show) addTurn('You', userText, 'you');
+  const scripted = brain.config.mode !== 'endpoint';
+  if (!scripted) { setStatus('Thinking'); stage.react('think', { now: true }); }
+
+  const queue = []; let streaming = true, mood = null, first = true, entry = null, spoken = '';
+  let wake = null; const wait = () => new Promise((r) => { wake = r; });
+  const push = (s) => {
+    if (first) { const r = parseReply(s); mood = r.mood; s = r.text; first = false; } else s = parseReply(s).text;
+    if (s) { queue.push(s); wake?.(); }
+  };
+  const sentences = createSentenceStream(push);
+
+  const pump = (async () => {
+    try {
+      if (scripted) { let all = ''; for await (const c of brain.reply(userText, { signal: abort.signal })) all += c; if (my === turn) push(all); }
+      else { for await (const c of brain.reply(userText, { signal: abort.signal })) { if (my !== turn) break; sentences.feed(c); } sentences.end(); }
+    } catch (e) {
+      if (e?.name !== 'AbortError' && my === turn) { addTurn('Problem', e?.message || 'The model did not answer.', 'error'); setStatus(''); stage.toIdle(); }
+    } finally { streaming = false; wake?.(); }
+  })();
+
+  let usedBrowserVoice = false;
+  while (my === turn) {
+    if (!queue.length) { if (!streaming) break; await wait(); continue; }
+    const s = queue.shift();
+    spoken += (spoken ? ' ' : '') + s;
+    if (!entry) entry = addTurn('Mallory', spoken); else entry.p.textContent = spoken;
+    if (soundOn && !voiceLines[s]) usedBrowserVoice = true;
+    const r = await speak(s);
+    if (!r.completed && r.reason === 'stopped') break;
+  }
+  await pump;
+  if (my !== turn) return;
+  if (entry && usedBrowserVoice && !scripted) entry.note('Spoken with a browser voice, not her cloned voice.');
+  setTimeout(() => { if (my === turn && !speaker.speaking) showCaption(''); }, 1600);
+  if (mood === 'smile' || mood === 'laugh') stage.react(mood, { now: true });
+}
+
+// ------------------------------------------------------------------------------------------ ears
+let ears = null, lastListenCue = 0;
+function listenCue() {
+  const t = performance.now();
+  if (!stage || speaker.speaking || t - lastListenCue < 14000) return;
+  lastListenCue = t; stage.react('listen', { now: true });
+}
+function setupEars() {
+  ears = createListener({
+    onPartial(t) { el.text.value = t; },
+    onFinal(t) { el.text.value = ''; respond(t); },
+    onState(s) {
+      el.mic.setAttribute('aria-pressed', String(s === 'listening'));
+      if (s === 'listening') { setStatus('Listening'); setHint('Listening. Speak, then pause.'); listenCue(); }
+      else {
+        if (el.status.textContent === 'Listening') setStatus('');
+        setHint({ denied: 'The microphone is blocked for this page. You can still type.', 'no-speech': 'I did not hear anything. Tap the microphone to try again.',
+          'no-mic': 'No microphone was found. You can still type.', network: 'Speech recognition could not reach its service. You can still type.',
+          error: 'Speech recognition stopped with an error. You can still type.' }[s] || '');
+      }
+    },
+  });
+  if (ears.supported) { el.mic.hidden = false; el.mic.addEventListener('click', () => { if (ears.listening) ears.stop(); else { speaker.stop(); ears.start(); } }); }
+}
+
+// ------------------------------------------------------------------------------------------ boot
+function fail(message) { el.progress.hidden = true; el.start.hidden = true; el.problem.hidden = false; el.problem.textContent = message; }
+
+async function boot() {
+  loadLexicon().catch(() => {});             // pronunciations; the letter-to-sound rules cover for it until it arrives
+  fetch('voice/manifest.json').then((r) => (r.ok ? r.json() : null)).then((m) => { if (m) { voiceLines = m.lines || {}; introLine = m.intro || null; } }).catch(() => {});
+  try {
+    stage = await createStage(el.canvas, 'pack', {
+      onProgress(f) { const p = Math.round(f * 100); el.bar.style.width = p + '%'; el.progress.setAttribute('aria-valuenow', String(p)); },
+    });
+  } catch (e) {
+    fail(/WebGL/.test(e?.message || '') ? 'This browser cannot draw her (it has no WebGL 2). Try a current Chrome, Safari, Firefox or Edge.' : 'She could not be loaded. Check the connection and reload the page.');
+    return;
+  }
+  driver = createMouthDriver(stage.manifest.mouth, visemeTargets);
+  const idles = stage.clips.filter((n) => n.startsWith('idle'));
+  stage.setIdlePicker((prev) => (idles.length < 2 ? idles[0] : (Math.random() < 0.6 ? idles[0] : idles[1 + Math.floor(Math.random() * (idles.length - 1))])));
+
+  // Slow, never-repeating drift of the whole picture (three unrelated periods), tiny enough to read as a hand-held breath.
+  let t = Math.random() * 100;
+  stage.onFrame = (dt) => {
+    const tl = speaker.currentTimeline;
+    if (tl !== lastTimeline) { lastTimeline = tl; if (tl) { driver.setTimeline(tl, () => speaker.now()); driver.setLevelSource(speaker.mode === 'clip' ? () => speaker.level : null); } else driver.clear(); }
+    stage.setMouth(driver.step(dt));
+    if (!reducedMotion) {
+      t += dt;
+      stage.setPose({ rot: 0.0016 * Math.sin(t * 0.23) + 0.0009 * Math.sin(t * 0.61 + 1.3), x: 1.6 * Math.sin(t * 0.17 + 0.4), y: 1.2 * Math.sin(t * 0.29 + 2.1) });
+    }
+  };
+  el.progress.hidden = true; el.start.hidden = false;
+  el.gateText.textContent = 'She is an AI likeness of Mallory, made with her agreement. Sound will play when you start.';
+  el.start.focus();
+}
+
+el.start.addEventListener('click', async () => {
+  if (started) return; started = true;
+  speaker.unlock();
+  await stage.start();
+  el.gate.hidden = true; el.poster.hidden = true;
+  for (const b of [el.text, el.send, el.mic]) b.disabled = false;
+  setupEars(); fillVoices();
+  if (introLine) { const e = addTurn('Mallory', introLine); await speak(introLine); setTimeout(() => { if (!speaker.speaking) showCaption(''); }, 1600); stage.react('smile', { now: true }); }
+  else respond('hello', { show: false });
+});
+
+el.composer.addEventListener('submit', (e) => { e.preventDefault(); const t = el.text.value.trim(); if (!t || !started) return; el.text.value = ''; respond(t); });
+el.text.addEventListener('input', () => { if (el.text.value.length > 2) listenCue(); });
+el.chips.addEventListener('click', (e) => { const b = e.target.closest('.chip'); if (b && started) respond(b.textContent); else if (b) setHint('Press "Say hello" on her picture first.'); });
+el.sound.addEventListener('click', () => {
+  soundOn = !soundOn; el.sound.textContent = soundOn ? 'Sound on' : 'Sound off'; el.sound.setAttribute('aria-pressed', String(!soundOn));
+  if (!soundOn) speaker.stop();
+});
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && speaker.speaking && !el.settings.open) { turn++; abort?.abort(); speaker.stop(); } });
+
+// ------------------------------------------------------------------------------------------ settings
+for (const p of PRESETS) { const o = document.createElement('option'); o.value = p.id; o.textContent = p.label; el.preset.append(o); }
+async function fillVoices() {
+  const list = await speaker.listVoices();
+  for (const v of list.filter((v) => /^en/i.test(v.lang || '')).slice(0, 40)) { const o = document.createElement('option'); o.value = v.name; o.textContent = v.name; if (v.name === voiceName) o.selected = true; el.voice.append(o); }
+}
+function syncMode() { el.endpointFields.hidden = el.settingsForm.mode.value !== 'endpoint'; }
+el.settingsBtn.addEventListener('click', () => {
+  const c = brain.config;
+  el.settingsForm.mode.value = c.mode === 'endpoint' ? 'endpoint' : 'demo';
+  el.baseUrl.value = c.endpoint.baseUrl; el.model.value = c.endpoint.model; el.apiKey.value = c.endpoint.apiKey;
+  el.preset.value = PRESETS.find((p) => p.baseUrl === c.endpoint.baseUrl)?.id || ''; el.presetHint.textContent = PRESETS.find((p) => p.id === el.preset.value)?.hint || '';
+  syncMode(); el.settings.showModal();
+});
+el.settingsForm.addEventListener('change', (e) => {
+  if (e.target.name === 'mode') syncMode();
+  if (e.target === el.preset) { const p = PRESETS.find((x) => x.id === el.preset.value); el.presetHint.textContent = p?.hint || ''; if (p) { el.baseUrl.value = p.baseUrl; el.model.value = p.model; } }
+});
+el.settingsClose.addEventListener('click', () => el.settings.close());
+el.settingsForm.addEventListener('submit', () => {
+  const next = { mode: el.settingsForm.mode.value, endpoint: { baseUrl: el.baseUrl.value, model: el.model.value, apiKey: el.apiKey.value }, demoWordDelayMs: 0 };
+  if (next.mode === 'endpoint' && !next.endpoint.baseUrl.trim()) next.mode = 'demo';
+  brain.setConfig(next); if (store) saveConfig(store, next);
+  voiceName = el.voice.value; try { store?.setItem('mallory-next.voice', voiceName); } catch { /* private mode */ }
+  setHint(next.mode === 'endpoint' ? 'Answers now come from ' + brain.describe() + '.' : 'Answers come from the scripted demo.');
+});
+
+boot();
+</script>
+</body>
+</html>
