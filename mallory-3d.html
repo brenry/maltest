@@ -103,8 +103,8 @@ renderer.outputColorSpace = THREE.SRGBColorSpace;
 const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(30, 1.6, 0.02, 20);
 // soft room light for lit materials (unlit materials ignore it): sky/ground fill, a warm key from her front left, a cool rim
-scene.add(new THREE.HemisphereLight(0xfff4f0, 0x6a5a78, 1.15));
-const keyLight = new THREE.DirectionalLight(0xfff1e6, 1.9); keyLight.position.set(0.6, 0.9, 1.6); scene.add(keyLight);
+scene.add(new THREE.HemisphereLight(0xfff6f2, 0x8a7a92, 1.9));
+const keyLight = new THREE.DirectionalLight(0xfff4ec, 2.2); keyLight.position.set(0.6, 0.9, 1.6); scene.add(keyLight);
 const rimLight = new THREE.DirectionalLight(0xc9a8ff, 0.7); rimLight.position.set(-1.2, 0.5, -0.8); scene.add(rimLight);
 
 // orbit state: the camera circles the middle of her head
@@ -217,11 +217,12 @@ function turnHead(yaw, pitch, roll) {
   e.set(-pitch * RAD * 0.6, yaw * RAD * 0.6, roll * RAD * 0.6); head.quaternion.copy(headRest).multiply(qd.setFromEuler(e));
   if (neck) { e.set(-pitch * RAD * 0.4, yaw * RAD * 0.4, roll * RAD * 0.4); neck.quaternion.copy(neckRest).multiply(qd.setFromEuler(e)); }
 }
+const SMILE_CH = /^(mouthSmile|mouthDimple|cheekSquint|mouthStretch)/;   // when her exact smile (restSmile, fitted to her real smile frames) is the resting face, the clip's own weak smile channels are not stacked on it
 function playClip(t) {
   const F = clip.frames, n = F.length, fps = clip.fps || 30;
   let x = (t * fps) % (2 * (n - 1)); if (x > n - 1) x = 2 * (n - 1) - x;          // forward then back, so there is no jump at the loop
   const i = Math.floor(x), k = x - i, a = F[i], b = F[Math.min(n - 1, i + 1)];
-  for (const name of morphNames) { const va = a.bs[name], vb = b.bs[name]; if (va !== undefined) w[name] = Math.max(w[name] || 0, va + (vb - va) * k); }
+  for (const name of morphNames) { if (restW.restSmile && SMILE_CH.test(name)) continue; const va = a.bs[name], vb = b.bs[name]; if (va !== undefined) w[name] = Math.max(w[name] || 0, va + (vb - va) * k); }
   const open = ((a.mouth && a.mouth.open) || 0) + ((((b.mouth && b.mouth.open) || 0) - ((a.mouth && a.mouth.open) || 0)) * k);
   if (has('jawOpen')) w.jawOpen = Math.max(w.jawOpen || 0, Math.min(1, open * 3.2));   // the tracker under-reads her jaw; her measured lip gap drives it
   const r0 = (clip.rest && clip.rest.head && clip.rest.head.rot) || [0, 0, 0];
@@ -237,7 +238,8 @@ function frame(now) {
   if (mode === 'clip' && clip && clip.frames) playClip(reduce ? 0.4 : t);
   else {
     turnHead(0, 0, 0);
-    if (mode === 'smile') { const add = (n, v) => { for (const sd of ['Left', 'Right']) w[n + sd] = Math.max(w[n + sd] || 0, v); }; if (has('mouthSmileLeft')) { add('mouthSmile', wave); add('cheekSquint', wave * 0.6); } else lr('mouthSmile', wave); }
+    if (mode === 'smile' && has('restSmile')) w.restSmile = wave;   // neutral <-> her real smile
+    else if (mode === 'smile') { const add = (n, v) => { for (const sd of ['Left', 'Right']) w[n + sd] = Math.max(w[n + sd] || 0, v); }; if (has('mouthSmileLeft')) { add('mouthSmile', wave); add('cheekSquint', wave * 0.6); } else lr('mouthSmile', wave); }
     if (mode === 'jaw') w.jawOpen = wave;
     if (mode === 'blink') lr('eyeBlink', Math.pow(wave, 3));
   }
