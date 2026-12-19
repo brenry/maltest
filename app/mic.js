@@ -26,7 +26,7 @@ export function createMic({ onHeard, onInterim, onState, onBargeIn, talking }) {
   const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
   const supported = !!SR;
   let rec = null, running = false, wanted = false, muted = false, fatal = '';
-  let backoff = 250, startedAt = 0, restartTimer = 0, netErrors = 0, restarts = 0;
+  let backoff = 250, startedAt = 0, askedAt = 0, restartTimer = 0, netErrors = 0, restarts = 0;
   let stream = null, ac = null, analyser = null, bins = null, vadTimer = 0;
   let floor = 0.02, held = 0, voiceAt = -1e9, bargedAt = -1e9, level = 0;
 
@@ -79,8 +79,8 @@ export function createMic({ onHeard, onInterim, onState, onBargeIn, talking }) {
   }
   function startRec() {
     clearTimeout(restartTimer);
-    if (!wanted || muted || fatal || running) return;
-    rec = new SR(); rec.lang = 'en-US'; rec.continuous = true; rec.interimResults = true; rec.maxAlternatives = 1;
+    if (!wanted || muted || fatal || rec) return;        // one recogniser at a time, even before it reports that it started
+    askedAt = now(); rec = new SR(); rec.lang = 'en-US'; rec.continuous = true; rec.interimResults = true; rec.maxAlternatives = 1;
     const mine = rec;
     rec.onstart = () => { running = true; startedAt = now(); show(); };
     rec.onresult = (e) => {
@@ -106,7 +106,7 @@ export function createMic({ onHeard, onInterim, onState, onBargeIn, talking }) {
       if (rec !== mine) return;
       running = false; rec = null;
       if (!wanted || muted || fatal) return;
-      backoff = now() - startedAt < 1500 ? Math.min(4000, backoff * 2) : 250;      // died at once: wait longer, so it cannot spin
+      backoff = now() - askedAt < 1500 ? Math.min(4000, backoff * 2) : 250;      // died at once: wait longer, so it cannot spin
       restarts++; restartTimer = setTimeout(startRec, backoff);
     };
     try { rec.start(); } catch (err) { running = false; rec = null; restartTimer = setTimeout(startRec, 1000); }
@@ -114,7 +114,12 @@ export function createMic({ onHeard, onInterim, onState, onBargeIn, talking }) {
   function stopRec() { clearTimeout(restartTimer); if (rec) { const r = rec; rec = null; running = false; try { r.abort(); } catch (e) { /* already stopped */ } } }
 
   // the tab came back, or something stopped it without telling us
-  const revive = () => { if (ac && ac.state === 'suspended') ac.resume().catch(() => {}); if (wanted && !running) { backoff = 250; startRec(); } };
+  const revive = () => {
+    if (ac && ac.state === 'suspended') ac.resume().catch(() => {});
+    if (!wanted || muted || fatal || running) return;
+    if (rec && now() - askedAt > 6000) stopRec();         // asked to start long ago and never did: throw it away
+    if (!rec) { backoff = 250; startRec(); }
+  };
   for (const ev of ['visibilitychange', 'focus', 'pageshow', 'online']) (ev === 'visibilitychange' ? document : window).addEventListener(ev, revive);
   setInterval(revive, 5000);
 
@@ -123,7 +128,7 @@ export function createMic({ onHeard, onInterim, onState, onBargeIn, talking }) {
     /** Call from a click. Asks for the microphone once, then listens for good. */
     async start() {
       if (!supported)
-        return onState('unsupported', 'This browser cannot listen: it has no speech recognition. Use Chrome, Edge or Safari to talk to her (Firefox cannot). Typing works everywhere.');
+        return fail('unsupported', 'This browser cannot listen: it has no speech recognition. Use Chrome, Edge or Safari to talk to her (Firefox cannot). Typing works everywhere.');
       onState('asking', 'Allow the microphone to talk to her hands-free…');
       try { await openStream(); } catch (err) {
         if (err && (err.name === 'NotAllowedError' || err.name === 'SecurityError'))
