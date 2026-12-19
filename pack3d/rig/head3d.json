@@ -1,0 +1,280 @@
+{
+ "what": "Mallory, rigged 3D head and bust for the page (pack3d/rig/mallory.glb). Built by pipeline/head3d_host.py + head3d_blender.py + head3d_pack.mjs.",
+ "honest": {
+  "shape": "Face: 468 tracked landmarks of her real clip (149 frames, 640x360), depth averaged over frames. Hair, ears, neck, body: relief from a depth estimate of real frame 14.",
+  "pictures": "All pictures are pixels of real frame 14 as the page shows it (pack/stage.jpg); the mouth interior is from real frame 0025 of the clip. Nothing generated is drawn on her.",
+  "unseen": "The back of her head, the hair behind the outline and her skin under the microphone were never filmed: they are a closed shell / fill in her own neighbouring colours and only show at large turns.",
+  "morphs": "kind \"measured\" = taken from one of her real frames; \"estimated\" = the clip never shows that shape, built conservatively from measured ones."
+ },
+ "units": "metres, glTF axes (X right, Y up, camera looks down -Z)",
+ "frame": [
+  1920,
+  1080
+ ],
+ "shown": [
+  0,
+  0,
+  1920,
+  960
+ ],
+ "camera": {
+  "fov": 35.24459445733655,
+  "position": [
+   0,
+   0,
+   0
+  ],
+  "target": [
+   0,
+   0,
+   -1
+  ],
+  "near": 0.05,
+  "far": 20
+ },
+ "limits": {
+  "headYaw": 12,
+  "headPitch": 8,
+  "headRoll": 8,
+  "eyeYaw": 12,
+  "eyePitch": 8,
+  "chestTurn": 4,
+  "camera": 0.012,
+  "note": "degrees; her real clip covers yaw -1..14, pitch -8..10, roll -3..13 about this rest pose. camera in metres."
+ },
+ "nodes": [
+  "Chest",
+  "Neck",
+  "Head",
+  "EyeL",
+  "EyeR"
+ ],
+ "meshes": [
+  "Mic",
+  "Body",
+  "EyeballL",
+  "EyeballR",
+  "Face",
+  "Hair",
+  "Mouth",
+  "Room"
+ ],
+ "morphs": [
+  {
+   "name": "jawOpen",
+   "kind": "measured",
+   "source": "frame 0025",
+   "note": "weight 1 = her most open mouth in the clip (lip gap 0.41 of eye distance)",
+   "max_mm": 25.09
+  },
+  {
+   "name": "mouthClose",
+   "kind": "estimated",
+   "source": "frame 0025",
+   "note": "lips brought back together while the jaw stays down: the lip part of her measured open shape, reversed (the clip has no such moment, score max 0.007)",
+   "max_mm": 25.09
+  },
+  {
+   "name": "mouthFunnel",
+   "kind": "estimated",
+   "source": "frames 0115 + 0025",
+   "note": "the clip barely shows a funnel (score max 0.10): mixed from her measured round and open shapes",
+   "max_mm": 10.82
+  },
+  {
+   "name": "mouthPucker",
+   "kind": "measured",
+   "source": "frame 0115",
+   "note": "weight 1 = her most rounded mouth (score 0.92)",
+   "max_mm": 9.04
+  },
+  {
+   "name": "mouthSmileLeft",
+   "kind": "measured",
+   "source": "frame 0134",
+   "note": "her widest smile in the clip (score 0.53), her left half",
+   "max_mm": 6.88
+  },
+  {
+   "name": "mouthSmileRight",
+   "kind": "measured",
+   "source": "frame 0134",
+   "note": "her widest smile in the clip (score 0.43), her right half",
+   "max_mm": 7.24
+  },
+  {
+   "name": "mouthStretchLeft",
+   "kind": "estimated",
+   "source": "none",
+   "note": "the clip has no stretched mouth (score max 0.11): corner moved 3 mm outward along her mouth line",
+   "max_mm": 3.26
+  },
+  {
+   "name": "mouthStretchRight",
+   "kind": "estimated",
+   "source": "none",
+   "note": "the clip has no stretched mouth (score max 0.11): corner moved 3 mm outward along her mouth line",
+   "max_mm": 3.26
+  },
+  {
+   "name": "mouthUpperUpLeft",
+   "kind": "estimated",
+   "source": "frame 0025",
+   "note": "upper lip part of her open-mouth frame (score max 0.13, small real motion); her left half",
+   "max_mm": 7.1
+  },
+  {
+   "name": "mouthUpperUpRight",
+   "kind": "estimated",
+   "source": "frame 0025",
+   "note": "upper lip part of her open-mouth frame; her right half",
+   "max_mm": 7.88
+  },
+  {
+   "name": "mouthLowerDownLeft",
+   "kind": "measured",
+   "source": "frame 0025",
+   "note": "lower lip part of her open-mouth frame (score 0.84 there), half strength because jawOpen already carries the same frame; her left half",
+   "max_mm": 12.03
+  },
+  {
+   "name": "mouthLowerDownRight",
+   "kind": "measured",
+   "source": "frame 0025",
+   "note": "as mouthLowerDownLeft; her right half",
+   "max_mm": 10.81
+  },
+  {
+   "name": "eyeBlinkLeft",
+   "kind": "measured",
+   "source": "frame 0060",
+   "note": "her deepest real blink (score 0.69) continued to full closure (x1.24), lid edges set to meet",
+   "max_mm": 10.46
+  },
+  {
+   "name": "eyeBlinkRight",
+   "kind": "measured",
+   "source": "frame 0107",
+   "note": "her deepest real blink (score 0.68) continued to full closure (x1.16), lid edges set to meet",
+   "max_mm": 10.1
+  },
+  {
+   "name": "browInnerUp",
+   "kind": "measured",
+   "source": "frame 0043",
+   "note": "her highest brows in the clip (score 0.73), middle part",
+   "max_mm": 5.95
+  },
+  {
+   "name": "browOuterUpLeft",
+   "kind": "measured",
+   "source": "frame 0043",
+   "note": "same frame, her left outer brow (score 0.88)",
+   "max_mm": 3.25
+  },
+  {
+   "name": "browOuterUpRight",
+   "kind": "measured",
+   "source": "frame 0043",
+   "note": "same frame, her right outer brow (score 0.85)",
+   "max_mm": 6.5
+  },
+  {
+   "name": "cheekSquintLeft",
+   "kind": "estimated",
+   "source": "frame 0134",
+   "note": "the tracker never reports a cheek squint in the clip: cheek part of her real smile frame at 0.6",
+   "max_mm": 2.26
+  },
+  {
+   "name": "cheekSquintRight",
+   "kind": "estimated",
+   "source": "frame 0134",
+   "note": "as cheekSquintLeft",
+   "max_mm": 2.79
+  }
+ ],
+ "bones": {
+  "Chest": [
+   0.07719589948393073,
+   -0.22614926077526207,
+   -0.9516181765295681
+  ],
+  "Neck": [
+   0.07823908731479465,
+   -0.04296092377591031,
+   -0.9644778816178055
+  ],
+  "Head": [
+   0.04991283260905371,
+   0.08430641524035222,
+   -0.9516181765295681
+  ],
+  "HeadTop": [
+   0.03159652233777142,
+   0.21001989245848385,
+   -0.9516181765295681
+  ]
+ },
+ "eyes": {
+  "R": {
+   "center": [
+    0.008556281849727992,
+    0.11684663740229459,
+    -0.8974244069864218
+   ],
+   "radius": 0.0125,
+   "gaze_rest": [
+    -0.1848920351132967,
+    -0.0681967616152046,
+    0.9803897883277379
+   ],
+   "to_camera": [
+    -0.009454040044946306,
+    -0.12910663866849265,
+    0.991585647828039
+   ],
+   "gaze_rest_yaw_deg": -10.679993056995455,
+   "gaze_rest_pitch_deg": -3.9104217178529406,
+   "iris_on_sphere": true
+  },
+  "L": {
+   "center": [
+    0.07046260747379716,
+    0.13051372572716466,
+    -0.8991608460834993
+   ],
+   "radius": 0.0125,
+   "gaze_rest": [
+    -0.223577841542425,
+    -0.06316435626601002,
+    0.9726372462890964
+   ],
+   "to_camera": [
+    -0.07731998442025122,
+    -0.14321523999244504,
+    0.9866666179835815
+   ],
+   "gaze_rest_yaw_deg": -12.945562392345119,
+   "gaze_rest_pitch_deg": -3.621461870231536,
+   "iris_on_sphere": true
+  }
+ },
+ "scale": {
+  "ipd_px": 120.53153547181758,
+  "m_per_px": 0.0005143882035294963,
+  "face_dist_m": 0.8744599460001437
+ },
+ "frames": {
+  "open": "0025",
+  "pucker": "0115",
+  "smile": "0134",
+  "brow": "0043",
+  "blinkL": "0060",
+  "blinkR": "0107",
+  "gap_open": 0.4121332014014377,
+  "cj": 0.3180262967450763,
+  "cp": 0.47308890030239176
+ },
+ "rest_head_roll_deg": -12.152787218378078
+}

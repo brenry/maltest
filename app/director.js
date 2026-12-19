@@ -8,6 +8,13 @@
 // The avatar is driven through avatar.gesture(name, strength) and avatar.setPosture(name) when it has them. An older avatar
 // that only knows pose() and lookAt() gets the same performance from small pose curves made here (see CURVES).
 // Nothing in this file touches pixels: it only asks the avatar to move.
+//
+// Where she looks: one shared model, app/gaze.js. The director keeps it in step with what she is doing (idle, listening,
+// talking, thinking), sends every look through its limits (never above the camera, away for 2.4 s at most) and puts it on the
+// page as window.malloryGaze, so any player can read eyes, lids and resting head motion from it:  window.malloryGaze.sample
+// A player that has setGaze(sample) is handed the sample on every drawn frame; nothing else is asked of it.
+
+import { createGaze, clampLook, LIMITS as GAZE } from './gaze.js';
 
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
 const smooth = (x) => { x = clamp(x, 0, 1); return x * x * (3 - 2 * x); };
@@ -257,8 +264,8 @@ export const CURVES = {
     smile: [[0, 0], [0.14, 0.6], [0.95, 0.6], [1.6, 0]], blink: [[0, 0], [0.16, 0.3 * s], [0.8, 0.24 * s], [1.15, 0]] }),
   shrug: (s) => ({ y: [[0, 0], [0.1, 1.2 * s], [0.3, -4.2 * s], [0.62, -3.6 * s], [1, 0]], rot: [[0, 0], [0.3, 0.024 * s], [0.62, 0.021 * s], [1, 0]], brow: [[0, 0], [0.12, 0], [0.3, 0.85 * s], [0.66, 0.6 * s], [1, 0]] }),
   // eyes go first, the head follows, and the eyes come back before the head does
-  think: (s, d = 0.8, dir = 1, _ = (d = Math.max(d, 0.75))) => ({ gazeX: [[0, 0], [0.09, 0.8 * s * dir], [d - 0.27, 0.8 * s * dir], [d - 0.15, 0]], gazeY: [[0, 0], [0.09, -0.55 * s], [d - 0.27, -0.55 * s], [d - 0.15, 0]],
-    yaw: [[0, 0], [0.1, 0], [0.36, 0.42 * s * dir], [d - 0.2, 0.42 * s * dir], [d, 0]], pitch: [[0, 0], [0.1, 0], [0.36, -0.28 * s], [d - 0.2, -0.28 * s], [d, 0]], rot: [[0, 0], [0.36, 0.012 * s * dir], [d - 0.2, 0.012 * s * dir], [d, 0]] }),
+  think: (s, d = 0.8, dir = 1, _ = (d = Math.max(d, 0.75))) => ({ gazeX: [[0, 0], [0.09, 0.8 * s * dir], [d - 0.27, 0.8 * s * dir], [d - 0.15, 0]], gazeY: [[0, 0], [0.09, 0.55 * s], [d - 0.27, 0.55 * s], [d - 0.15, 0]],   // thinking, her eyes drop aside; they never go up
+    yaw: [[0, 0], [0.1, 0], [0.36, 0.42 * s * dir], [d - 0.2, 0.42 * s * dir], [d, 0]], pitch: [[0, 0], [0.1, 0], [0.36, 0.2 * s], [d - 0.2, 0.2 * s], [d, 0]], rot: [[0, 0], [0.36, 0.012 * s * dir], [d - 0.2, 0.012 * s * dir], [d, 0]] }),
   perk_up: (s) => ({ y: [[0, 0], [0.08, 1.3 * s], [0.24, -5.6 * s], [0.5, -3 * s], [0.95, 0]], zoom: [[0, 0], [0.24, 0.013 * s], [0.95, 0]], brow: [[0, 0], [0.08, 0], [0.22, s], [0.56, 0.6 * s], [0.95, 0]], smile: [[0, 0], [0.25, 0.5 * s], [0.9, 0.3 * s], [1.4, 0]] }),
   beat: (s) => ({ brow: [[0, 0], [0.1, 0.75 * s], [0.25, 0.5 * s], [0.46, 0]], y: [[0, 0], [0.06, -0.7 * s], [0.17, 2.4 * s], [0.42, 0]] }),
   brow: (s) => ({ brow: [[0, 0], [0.1, 0.8 * s], [0.3, 0.55 * s], [0.5, 0]] }),
@@ -278,7 +285,9 @@ const curveAt = (pts, t) => {
 };
 const curveEnd = (tr) => Math.max(...Object.values(tr).map((p) => p[p.length - 1][0]));
 const RIG_GESTURES = ['nod', 'shake', 'tilt', 'lean_in', 'lean_back', 'laugh', 'shrug', 'think', 'perk_up'];
-const CHAT = { x: -0.78, y: 0.34 };                // where her stream chat is: off to the side of the camera, a little below it
+// where her stream chat is: below the camera, toward screen right. That is where she looks down to in the real clip
+// (frames 120-149: irises 19 % of the eye width to screen right, head turned 12 deg that way, chin down). Never above the camera.
+const CHAT = { x: 0.62, y: 0.5 };
 
 // ---------------------------------------------------------------------------------------------------------------------
 // 4. The director at work
@@ -308,6 +317,12 @@ export function createDirector({ avatar, onIdleLine = null, voice = null,
   let idleAt = now() + r(2.5, 5), idleHist = [], idleLines = 0, quietSince = now(), idleLineAt = now() + r(52, 70), busyUntil = 0;
   let posture = 'upright', postureHold = null, postureUntil = 0;
   let answerSeq = 0;
+  // an avatar made of real film (app/reel.js) cannot be posed: it is told what she is doing and shows a stretch of the clip that looks like it
+  const tell = (what) => { if (typeof avatar.setMode === 'function') avatar.setMode(what); };
+  // where she looks (app/gaze.js). An avatar that brings its own model (avatar.gaze) shares it; otherwise one is made here.
+  const ownGaze = !avatar.gaze, pushGaze = typeof avatar.setGaze === 'function';
+  const gaze = avatar.gaze || createGaze({ clock: now, random: rng, reduced });
+  if (typeof window !== 'undefined') window.malloryGaze = gaze;
 
   // ---- moves through pose(): running curves are added up on top of where the avatar would be by itself -------------------
   let running = [], forcedKeys = new Set(), base = {}, releasedTicks = {}, forcingBlink = false;
@@ -340,15 +355,24 @@ export function createDirector({ avatar, onIdleLine = null, voice = null,
       if (key === 'yaw' || key === 'pitch' || key === 'gazeX' || key === 'gazeY') val = clamp(val, -1, 1);
       o[key] = val;
     }
+    // her eyes never go above the camera line: they may only rise inside the head as far as the head itself is tipped down
+    if ('gazeY' in o) o.gazeY = Math.max(o.gazeY, -0.55 * Math.max(0, 'pitch' in o ? o.pitch : (shown.pitch || 0)));
     avatar.pose(o);
   }
-  const blinking = () => { const s = avatar.shown; return !!s && !forcingBlink && s.blink > 0.06; };
+  // a blink is a lid that is shut or moving fast; a lid held part-way (the squint of a laugh) is not a blink
+  let lidWas = 0, lidMoving = 0;
+  const blinking = () => { const s = avatar.shown; if (!s || forcingBlink) return false; return s.blink > 0.55 || (s.blink > 0.06 && lidMoving > 0); };
 
   // ---- playing one cue ---------------------------------------------------------------------------------------------------
   function perform(c, T, lt) {
     const s = clamp(c.strength, 0, 1); let via = 'pose';
     const dir = c.dir || (rng() < 0.5 ? -1 : 1);
-    if (c.kind === 'look') { avatar.lookAt && avatar.lookAt(c.x, c.y, c.dur || 2); via = 'lookAt'; }
+    if (c.kind === 'look') {                       // never above the camera, and a look away is short: the limits of app/gaze.js
+      const g = clampLook(c.x, c.y), x = g.yaw / GAZE.gaze.side, y = g.pitch / GAZE.gaze.down, away = Math.hypot(g.yaw, g.pitch) > 1.5;
+      const dur = away ? Math.min(c.dur || 2, GAZE.awayMax) : c.dur || 2;
+      if (ownGaze) gaze.lookAt(x, y, dur);
+      avatar.lookAt && avatar.lookAt(x, y, dur); via = 'lookAt';
+    }
     else if (c.kind === 'posture') { setPosture(c.name, T, c.dur); via = rigPosture ? 'rig' : 'pose'; }
     else if (rig && RIG_GESTURES.includes(c.kind)) {
       avatar.gesture(c.kind, s); via = 'rig';
@@ -356,7 +380,6 @@ export function createDirector({ avatar, onIdleLine = null, voice = null,
     } else if (rig && c.kind === 'beat') { play(CURVES.brow(s), T, c.kind); }
     else if (CURVES[c.kind]) play(CURVES[c.kind](s, c.dur, dir), T, c.kind);
     if (c.brow) play(CURVES.brow(s), T, 'brow');
-    if (rig && c.kind === 'tilt') play(CURVES.brow(s * 0.9), T + 0, 'brow');
     lastFire = T;
     log.push({ T: +(T - started).toFixed(3), line: lineId && lt != null ? lineId : '', lt: lt != null ? +lt.toFixed(3) : null, kind: c.kind, strength: +s.toFixed(2), via, why: c.why || '', name: c.name });
     if (log.length > 300) log.shift();
@@ -364,7 +387,7 @@ export function createDirector({ avatar, onIdleLine = null, voice = null,
   function setPosture(name, T, seconds) {
     if (reduced && name !== 'upright') return;
     posture = name; postureUntil = seconds ? T + seconds : 0;
-    if (rigPosture) { avatar.setPosture(name); return; }
+    if (rigPosture) { avatar.setPosture(name, { hold: true }); return; }      // held: the director decides when she shifts, not chance
     letGo(postureHold, T, 1.1); postureHold = POSTURES[name] ? hold(POSTURES[name], T, 1.1) : null;
   }
 
@@ -394,7 +417,13 @@ export function createDirector({ avatar, onIdleLine = null, voice = null,
     const T = now(), dt = clamp(T - lastT, 0, 0.25), jumped = T - lastT > 2; lastT = T;
     if (jumped) wake(T);                           // the tab was away: do not blurt out everything that was missed
     const isHidden = hidden();
+    { const s = avatar.shown, lid = s ? s.blink : 0; lidMoving = Math.abs(lid - lidWas) > 0.015 ? 3 : Math.max(0, lidMoving - 1); lidWas = lid; }
     const clear = !blinking() && T - lastFire >= 0.3;
+    // the gaze model follows what she is doing; while she listens it keeps her eyes on the visitor
+    if (gaze.mode !== mode) gaze.setMode(mode);
+    if (ownGaze) { const s = avatar.shown; gaze.setEnergy(mode === 'talking' ? (s && typeof s.mouth === 'number' ? 0.3 + 0.7 * s.mouth : 0.5) : 0); }
+    const gz = gaze.sample;                         // read on every frame: this is what keeps the model moving for whoever reads window.malloryGaze
+    if (pushGaze && !isHidden) avatar.setGaze(gz);
 
     // cues of the line she is saying
     if (mode === 'talking' && clock) {
@@ -422,7 +451,7 @@ export function createDirector({ avatar, onIdleLine = null, voice = null,
     }
 
     if (mode === 'listening') {
-      if (T > listenUntil) { letGo(listenHold, T, 1.2); listenHold = null; if (rigPosture && posture === 'leaning_in') setPosture('upright', T); mode = 'idle'; idleAt = T + r(3, 6); }
+      if (T > listenUntil) { letGo(listenHold, T, 1.2); listenHold = null; if (rigPosture && posture === 'leaning_in') setPosture('upright', T); mode = 'idle'; tell('idle'); idleAt = T + r(3, 6); }
       else if (T >= nextNod && !isHidden) {
         const kind = rng() < 0.16 ? 'tilt' : 'nod';
         push(T, { kind, strength: r(0.28, 0.5) * calm, dur: 1, why: 'listening: ' + (kind === 'nod' ? 'nods along' : 'tilts her head, following') });
@@ -447,7 +476,7 @@ export function createDirector({ avatar, onIdleLine = null, voice = null,
     plan = planLine(line, { rng, reduced }); cues = plan; next = 0; clock = lineClock; lineId = line.id || '';
     queue = queue.filter((q) => q.keep); letGo(listenHold, T, 0.6); listenHold = null;
     for (const e of running) if (e.tag !== 'hold') letGo(e, T, 0.25);
-    mode = 'talking';
+    mode = 'talking'; tell('idle');
     if (plan.posture !== posture || postureUntil) setPosture(plan.posture, T);
     idleLineAt = Infinity;
     return plan;
@@ -466,9 +495,9 @@ export function createDirector({ avatar, onIdleLine = null, voice = null,
     const T = now();
     cues = []; next = 0; clock = null; queue = [];
     for (const e of running) letGo(e, T, 0.18);
-    postureHold = null; posture = 'upright'; if (rigPosture) avatar.setPosture('upright');
+    postureHold = null; posture = 'upright'; if (rigPosture) avatar.setPosture('upright', { hold: true });
     queue.push({ at: T + 0.05, urgent: true, cue: { kind: 'perk_up', strength: 0.55 * calm, why: 'interrupted: stops, small surprised perk-up' } });
-    mode = 'idle'; visitorActive('voice');
+    mode = 'idle'; tell('idle'); visitorActive('voice');
   }
   /** The visitor is typing or speaking right now. */
   function visitorActive(kind = 'typing') {
@@ -477,7 +506,7 @@ export function createDirector({ avatar, onIdleLine = null, voice = null,
     const fresh = mode !== 'listening';
     listenUntil = T + (kind === 'voice' ? 1.6 : 3.2);
     if (!fresh) return;
-    mode = 'listening';
+    mode = 'listening'; tell('listening');
     queue = queue.filter((q) => q.urgent);                                            // whatever idle thing was coming: not now
     if (posture !== 'upright' && posture !== 'leaning_in') setPosture('upright', T);
     push(T + r(0.12, 0.25), { kind: 'look', x: 0, y: 0, dur: 4, why: 'listening: eyes to the camera (' + kind + ')' });
@@ -490,17 +519,20 @@ export function createDirector({ avatar, onIdleLine = null, voice = null,
   /** The visitor finished (sent a message, or stopped speaking). A short thinking beat, eyes away, then go() starts the answer. */
   function visitorDone(go) {
     const T = now(), seq = ++answerSeq; touch(T);
-    if (hidden()) { go(); return; }
+    if (hidden()) { tell('idle'); go(); return; }
     queue = queue.filter((q) => q.urgent); letGo(listenHold, T, 0.5); listenHold = null;
-    const beat = reduced ? 0.14 : r(0.42, 0.68);
-    mode = 'thinking';
-    queue.push({ at: T + 0.04, urgent: true, cue: { kind: 'think', strength: r(0.5, 0.75) * calm, dur: beat + 0.12, why: 'visitor finished: thinking beat, eyes away then back' } });
-    timer(() => { if (seq !== answerSeq) return; if (mode === 'thinking') mode = 'idle'; go(); }, beat * 1000);
+    const wait = queue.length ? 0.42 : 0;           // she was just cut off: the surprised perk-up plays first, the thinking beat after it
+    const beat = (reduced ? 0.14 : r(0.42, 0.68)) + wait;
+    mode = 'thinking'; tell('thinking');
+    queue.push({ at: T + 0.04 + wait, urgent: true, cue: { kind: 'think', strength: r(0.5, 0.75) * calm, dur: beat - wait + 0.12, why: 'visitor finished: thinking beat, eyes away then back' } });
+    timer(() => { if (seq !== answerSeq) return; if (mode === 'thinking') { mode = 'idle'; tell('idle'); } go(); }, beat * 1000);
   }
 
   let loop = false;
   return {
     startLine, endLine, interrupted, visitorActive, visitorDone, tick, wake,
+    /** the shared gaze model (app/gaze.js), also on the page as window.malloryGaze */
+    gaze,
     /** keep ticking with the screen */
     run() { if (loop) return; loop = true; const f = () => { tick(); requestAnimationFrame(f); }; requestAnimationFrame(f);
       if (typeof document !== 'undefined') document.addEventListener('visibilitychange', () => { if (!document.hidden) wake(); }); },

@@ -17,7 +17,7 @@
   header { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
   h1 { font-size: 20px; letter-spacing: -0.02em; margin: 0; font-weight: 650; }
   .state { color: var(--muted); font-size: 13px; }
-  .stage { position: relative; border: 1px solid var(--border); border-radius: 12px; overflow: hidden; background: #2a1c33; aspect-ratio: 2 / 1; }
+  .stage { position: relative; border: 1px solid var(--border); border-radius: 12px; overflow: hidden; background: #2a1c33 url(./pack/stage.jpg) top center / 100% auto no-repeat; aspect-ratio: 2 / 1; }   /* the still real frame is only the loading poster: the film draws over it */
   canvas { display: block; width: 100%; height: 100%; }
   .veil { position: absolute; inset: 0; display: grid; place-items: center; background: oklch(18% 0.012 250 / 0.38); }
   .veil[hidden] { display: none; }
@@ -78,7 +78,6 @@
 </main>
 
 <script type="module">
-import { createAvatar } from './app/avatar.js';
 import { createBrain } from './app/brain.js';
 import { createMic } from './app/mic.js';
 import { createDirector } from './app/director.js';
@@ -96,7 +95,7 @@ function speak(line) {
   if (audio) { audio.pause(); audio = null; }
   const a = new Audio(line.src); audio = a;
   caption.textContent = line.text; say('mal', line.text); state.textContent = 'Talking'; lineText = line.text; lineStarted = performance.now();
-  avatar.speak(line.env, () => a.currentTime, line.mood);
+  avatar.speak(line.env, () => a.currentTime, line.mood, line.text);   // the words too: her lips shape oo, ee, m/b/p from them
   director && director.startLine(line, () => a.currentTime);      // the director acts the line: nods, tilts, leans, laughs on its words
   const done = () => { if (audio !== a) return; audio = null; lineEnded = performance.now(); avatar.stopSpeaking(); director && director.endLine(); state.textContent = 'Listening'; mic && mic.refresh();
     setTimeout(() => { if (!audio) caption.textContent = ''; }, 1800); };
@@ -139,10 +138,29 @@ if (mic.supported) {
   micBtn.addEventListener('click', () => { const off = mic.toggleMute(); micBtn.textContent = off ? 'Mic off' : 'Mic on'; micBtn.setAttribute('aria-pressed', String(off)); });
 }
 
+// Her picture. First choice: the real 3D stage (app/stage3d.js, Three.js from ./vendor/, her head in pack3d/rig/mallory.glb):
+// a true 3D head, body, microphone and room seen by a perspective camera; she turns, looks and talks with bones and morph
+// targets, no picture is ever bent. If 3D cannot run (no WebGL, or the head file is missing) the page tries the film of real
+// frames (app/reel.js, app/video.js), then the old picture, and at the very last the still real frame; the chat always works.
+async function loadAvatar() {
+  const want = new URLSearchParams(location.search).get('avatar');   // ?avatar=reel (or video, avatar, stage3d) tries that player first, to compare them
+  const players = [['./app/stage3d.js', 'createAvatar', { packUrl: './pack3d/rig/', strict: true }], ['./app/reel.js', 'createAvatar', { packUrl: './pack/' }],
+    ['./app/video.js', 'createVideo', { packUrl: './pack/' }], ['./app/avatar.js', 'createAvatar', { packUrl: './pack/' }],
+    ['./app/stage3d.js', 'createAvatar', { packUrl: './pack3d/rig/', still: './pack/stage.jpg', makeRenderer: () => { throw new Error('other players failed'); } }]];   // last: the still real frame
+  players.sort((a, b) => (b[0].includes('/' + want + '.js') ? 1 : 0) - (a[0].includes('/' + want + '.js') ? 1 : 0));
+  let lastErr = null;
+  for (const [file, make, opts] of players) {
+    let a = null;
+    try { a = (await import(file))[make]($('view'), opts); await a.ready; return (window.mallory = avatar = a); }
+    catch (err) { lastErr = err; if (a && a.stop) a.stop(); }
+  }
+  throw lastErr;
+}
+
 try {
   const [lines] = await Promise.all([
     fetch('./voice/lines.json').then((r) => r.json()),
-    (window.mallory = avatar = createAvatar($('view'), { packUrl: './pack/' })).ready,
+    loadAvatar(),
   ]);
   brain = createBrain(lines);
   director = window.malloryDirector = createDirector({

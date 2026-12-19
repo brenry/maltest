@@ -6,7 +6,14 @@
 //   2. a voice detector on an echo-cancelled microphone stream, which knows the moment the VISITOR starts speaking even
 //      while Mallory's own voice is coming out of the speakers.
 //
-// createMic({ onHeard(text), onInterim(text), onState(kind, text), onBargeIn(), talking() -> { on, text, startedAt, endedAt } })
+// Her own voice in the microphone: echo cancellation is asked for, but phones and loud speakers leak anyway. So the detector
+// also LEARNS how loud her voice arrives at the microphone. Every recorded line comes with its loudness curve (50 values a
+// second), so the page knows how loud she is at each moment; the detector keeps, for each of her 16 loudness steps, the
+// microphone level it usually sees then, and only counts sound clearly above that as the visitor. The first two seconds she
+// ever speaks are used to learn this and cannot be interrupted by sound alone.
+//
+// createMic({ onHeard(text), onInterim(text), onState(kind, text), onBargeIn(), talking() -> { on, text, startedAt, endedAt, env, at } })
+//   env = the line's loudness curve (hex digits, 50 per second), at = seconds into the line (both optional)
 //   -> { supported, start(), toggleMute(), muted(), debug }
 
 const norm = (s) => s.toLowerCase().replace(/[’`']/g, '').replace(/[^a-z0-9 ]+/g, ' ').replace(/\s+/g, ' ').trim();
@@ -29,6 +36,7 @@ export function createMic({ onHeard, onInterim, onState, onBargeIn, talking }) {
   let backoff = 250, startedAt = 0, askedAt = 0, restartTimer = 0, netErrors = 0, restarts = 0;
   let stream = null, ac = null, analyser = null, bins = null, vadTimer = 0;
   let floor = 0.02, held = 0, voiceAt = -1e9, bargedAt = -1e9, level = 0;
+  const echo = new Float32Array(16); let echoSeen = 0, echoNeed = 0;   // learned microphone level for each loudness step of her voice
 
   const now = () => performance.now();
   const show = () => {
@@ -55,8 +63,18 @@ export function createMic({ onHeard, onInterim, onState, onBargeIn, talking }) {
       const t = talking();
       // the first moments of a line belong to her: the tail of the visitor's own sentence must not cut off her answer
       const fresh = t.on && now() - t.startedAt < 700; if (fresh) held = 0;
-      const need = Math.max(0.06, floor * (t.on ? 3.2 : 2.4) + 0.03);   // stricter while she talks: echo leftovers are not the visitor
-      if (level > need && !fresh) held += 50; else { held = 0; floor += (level - floor) * (level < floor ? 0.3 : 0.02); }
+      let need = Math.max(0.06, floor * (t.on ? 3.2 : 2.4) + 0.03);   // stricter while she talks: echo leftovers are not the visitor
+      let learning = false;
+      if (t.on && t.env) {
+        const i = Math.floor((t.at || 0) * 50); let q = 0;               // the loudest she was in the last 160 ms (speaker delay, the room)
+        for (let k = Math.max(0, i - 7); k <= i + 1 && k < t.env.length; k++) q = Math.max(q, parseInt(t.env[k], 16) || 0);
+        let known = 0; for (let b = 0; b <= q; b++) known = Math.max(known, echo[b]);
+        learning = echoSeen < 40; echoSeen++;
+        echoNeed = known + 0.05; if (!learning) need = Math.max(need, echoNeed);
+        // learn: fast at first, then gently when it is quiet enough to be only her, and very slowly upward (the volume was turned up)
+        echo[q] += (level - echo[q]) * (learning ? 0.5 : level <= need ? 0.1 : 0.01);
+      }
+      if (level > need && !fresh && !learning) held += 50; else { held = 0; if (!t.on || !t.env) floor += (level - floor) * (level < floor ? 0.3 : 0.02); else if (level < floor) floor += (level - floor) * 0.3; }
       if (held >= 200) {
         voiceAt = now();
         if (t.on && now() - bargedAt > 800) { bargedAt = now(); onBargeIn(); show(); }
@@ -148,6 +166,6 @@ export function createMic({ onHeard, onInterim, onState, onBargeIn, talking }) {
     },
     muted: () => muted,
     refresh: show,
-    debug: () => ({ running, wanted, muted, fatal, restarts, backoff, level: +level.toFixed(3), floor: +floor.toFixed(3), detector: !!analyser }),
+    debug: () => ({ running, wanted, muted, fatal, restarts, backoff, level: +level.toFixed(3), floor: +floor.toFixed(3), detector: !!analyser, echo: +Math.max(...echo).toFixed(3), echoNeed: +echoNeed.toFixed(3), echoSeen }),
   };
 }
