@@ -102,6 +102,7 @@
   "TeethUpper",
   "TeethLower",
   "Tongue",
+  "Hair",
   "Jaw",
   "EyeL",
   "EyeR",
@@ -160,7 +161,7 @@
    -0.934
   ]
  },
- "hierarchy": "Root>Chest>(Neck>Head>(Jaw, EyeL>EyeballL, EyeR>EyeballR, Face, TeethUpper, TeethLower, Tongue), ShoulderL, ShoulderR); Cam is a scene root",
+ "hierarchy": "Root>Chest>(Neck>Head>(Jaw, EyeL>EyeballL, EyeR>EyeballR, Face, TeethUpper, TeethLower, Tongue, Hair), ShoulderL, ShoulderR); Cam is a scene root",
  "jaw": "lower teeth, gums and tongue follow jawOpen through MORPH TARGETS (same 52 names on TeethUpper/TeethLower/Tongue); the Jaw node is a pivot marker, nothing is skinned to it",
  "eyes": {
   "nodes": [
@@ -260,6 +261,12 @@
     "nn_dist_mm_max": 6.94
    },
    "source": "oral.glb :: Tongue"
+  },
+  "Hair": {
+   "vertices": 47075,
+   "triangles": 45982,
+   "morphs": 0,
+   "source": "hair.glb :: Hair, HairCap"
   }
  },
  "oral": {
@@ -273,7 +280,20 @@
   ],
   "morphs": "nearest-4 GNM vertex delta transfer (all 52)"
  },
- "hairbody": null,
+ "hairbody": {
+  "source": "hair.glb",
+  "frame": "gnm",
+  "meshes": [
+   [
+    "Hair",
+    "Hair"
+   ],
+   [
+    "HairCap",
+    "Hair"
+   ]
+  ]
+ },
  "skin": {
   "texture": "skin_1001_4k.png",
   "size": 2048,
@@ -511,16 +531,17 @@
    }
   }
  },
- "bytes": 8675144,
+ "bytes": 11108208,
  "warnings": [],
  "state": {
   "source": "Her head shape fitted by a parametric head model (GNM) to 20 frames of her real turnaround video; the nose outline is within 0.5 mm of her real profile",
   "skin": "Her real skin, baked from the 20 turnaround frames with the microphone, boom and hair rejected and the purple room light taken out",
   "mouth": "28 teeth, gums and tongue built by Anyone3D from her real smile, closed and open frames, moving rigidly with the jaw (first fit: the lower front teeth still sit too high in her smile)",
   "eyes": "Eyeballs with her real iris picture, stacked from open-eye frames of her 720p stream; they follow her gaze",
+  "hair": "Hair grown on her scalp and matched to her real outline in the turnaround frames, drawn as 42,000 strand-card triangles",
   "smile": "Resting face = her real smile, fitted to 8 smile frames of her 720p stream",
   "missing": [
-   "Hair, shoulders and clothes",
+   "Shoulders and clothes",
    "Lower teeth position in the smile, and a dark mouth interior"
   ]
  }
