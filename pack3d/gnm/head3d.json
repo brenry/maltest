@@ -282,10 +282,10 @@
    "source": "hair_hx_t7.glb :: HairSheet"
   },
   "Body": {
-   "vertices": 46752,
-   "triangles": 90382,
+   "vertices": 48627,
+   "triangles": 94162,
    "morphs": 0,
-   "source": "body_v5.glb :: Body"
+   "source": "body_r21.glb :: Body"
   },
   "Lashes": {
    "vertices": 612,
@@ -308,7 +308,7 @@
   "morphs": "nearest-4 GNM vertex delta transfer (all 52)"
  },
  "hairbody": {
-  "source": "body_v5.glb",
+  "source": "body_r21.glb",
   "frame": "site",
   "meshes": [
    [
@@ -683,7 +683,7 @@
    }
   }
  },
- "bytes": 17867388,
+ "bytes": 17935212,
  "warnings": [
   "rest_r11.json has no ARKit weights; default kept"
  ],
