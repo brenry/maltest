@@ -126,7 +126,7 @@ if (SR) {
 try {
   const [lines] = await Promise.all([
     fetch('./voice/lines.json').then((r) => r.json()),
-    (avatar = createAvatar($('view'), { packUrl: './pack/' })).ready,
+    (window.mallory = avatar = createAvatar($('view'), { packUrl: './pack/' })).ready,
   ]);
   brain = createBrain(lines);
   state.textContent = 'Ready'; $('start').disabled = false;
