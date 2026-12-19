@@ -95,19 +95,17 @@ const RAD = Math.PI / 180;
 const stage = $('stage'), canvas = $('view');
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const q = new URLSearchParams(location.search);
-const SOURCES = [q.get('glb'), './pack3d/head/mallory.glb'].filter(Boolean);
-if (q.get('hero') === '1') {   // ?hero=1: the lit hero renderer (app/stage-hero.js: light presets, skin/eye/mouth shading, hair strands, her real capture) instead of this plain viewer
-  const hero = window.malloryHero = (await import('./app/stage-hero.js')).createAvatar(canvas, { shot: q.get('shot') || 'portrait' });
-  hero.ready.then(() => { $('load').hidden = true; $('hint').hidden = false; $('stats').textContent = hero.stats.triangles.toLocaleString('en') + ' triangles, lit, ' + hero.stats.light + ' light'; }, (e) => { $('loadText').textContent = 'The lit 3D head could not start: ' + e.message; });
-  for (const b of document.querySelectorAll('[data-mode]')) b.addEventListener('click', () => hero.setMode({ smile: 'smile', clip: 'idle', still: 'idle', blink: 'idle', jaw: 'laugh' }[b.dataset.mode]));
-  await new Promise(() => {});   // the plain viewer below does not start
-}
+const SOURCES = ['./pack3d/gnm/mallory.glb', './pack3d/head/mallory.glb'];   // the GNM head first; the older head only if that file is missing
 
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
 renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2));
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(30, 1.6, 0.02, 20);
+// soft room light for lit materials (unlit materials ignore it): sky/ground fill, a warm key from her front left, a cool rim
+scene.add(new THREE.HemisphereLight(0xfff4f0, 0x6a5a78, 1.15));
+const keyLight = new THREE.DirectionalLight(0xfff1e6, 1.9); keyLight.position.set(0.6, 0.9, 1.6); scene.add(keyLight);
+const rimLight = new THREE.DirectionalLight(0xc9a8ff, 0.7); rimLight.position.set(-1.2, 0.5, -0.8); scene.add(rimLight);
 
 // orbit state: the camera circles the middle of her head
 const orbit = { yaw: 0, pitch: 0, dist: 0.62, target: new THREE.Vector3(0, 0.12, 0.02), yawMax: 150, pitchMax: 35, min: 0.34, max: 1.3 };
@@ -183,22 +181,24 @@ function report(gltf, size) {
   const names = []; gltf.scene.traverse((o) => { if (o.isMesh) names.push(o.name); });
   const bones = []; gltf.scene.traverse((o) => { if (o.isBone) bones.push(o.name); });
   const partsHave = (re) => names.some((n) => re.test(n));
+  const st = (info && info.state) || {};                  // head3d.json "state": what this build really holds
   const built = [
-    'A full head mesh, fitted to her face from the tracked frames of her real clip: ' + Math.round(tris).toLocaleString('en') + ' triangles, drawn live by WebGL',
+    (st.source || 'A full head mesh') + ': ' + Math.round(tris).toLocaleString('en') + ' triangles, drawn live by WebGL',
     morphNames.length + ' face shapes (blendshapes) that move the mesh itself',
     bones.length ? 'A skeleton: ' + bones.join(', ') : null,
-    partsHave(/teeth/i) ? 'Teeth, tongue and mouth interior as separate meshes' : null,
-    partsHave(/eye/i) ? 'Eyeballs as separate meshes' : null,
+    st.skin ? 'Skin: ' + st.skin : null,
+    partsHave(/teeth/i) ? (st.mouth || 'Teeth and tongue as separate meshes') : null,
+    partsHave(/eye/i) ? (st.eyes || 'Eyeballs as separate meshes') : null,
+    partsHave(/hair/i) ? (st.hair || 'Hair') : null,
     clip && clip.frames ? 'Her real clip as motion: head turn and ' + (clip.channels ? '52 face channels' : 'face channels') + ' on every one of its ' + clip.frames.length + ' frames' : null,
   ].filter(Boolean);
-  const missing = [
+  const missing = (st.missing || [
     partsHave(/hair/i) ? null : 'Hair: the head is bald in this build',
     partsHave(/body|chest|shoulder|cloth/i) ? null : 'Neck, shoulders and clothes',
+  ]).concat([
     partsHave(/mic/i) ? null : 'Microphone and room as real 3D objects',
-    'Sharp skin texture: this one is a single low-resolution frame projected from the front, so the sides and back have no real picture',
-    'Her real teeth from the 720p stream: the teeth here are placeholders',
     'Voice, microphone and brain are on the companion page, not wired to this head yet',
-  ].filter(Boolean);
+  ]).filter(Boolean);
   $('built').innerHTML = built.map((t) => '<li>' + t + '</li>').join('');
   $('missing').innerHTML = missing.map((t) => '<li>' + t + '</li>').join('');
   $('stats').dataset.size = (size.y * 100).toFixed(0);
@@ -221,7 +221,7 @@ function playClip(t) {
   const F = clip.frames, n = F.length, fps = clip.fps || 30;
   let x = (t * fps) % (2 * (n - 1)); if (x > n - 1) x = 2 * (n - 1) - x;          // forward then back, so there is no jump at the loop
   const i = Math.floor(x), k = x - i, a = F[i], b = F[Math.min(n - 1, i + 1)];
-  for (const name of morphNames) { const va = a.bs[name], vb = b.bs[name]; if (va !== undefined) w[name] = va + (vb - va) * k; }
+  for (const name of morphNames) { const va = a.bs[name], vb = b.bs[name]; if (va !== undefined) w[name] = Math.max(w[name] || 0, va + (vb - va) * k); }
   const open = ((a.mouth && a.mouth.open) || 0) + ((((b.mouth && b.mouth.open) || 0) - ((a.mouth && a.mouth.open) || 0)) * k);
   if (has('jawOpen')) w.jawOpen = Math.max(w.jawOpen || 0, Math.min(1, open * 3.2));   // the tracker under-reads her jaw; her measured lip gap drives it
   const r0 = (clip.rest && clip.rest.head && clip.rest.head.rot) || [0, 0, 0];
@@ -232,11 +232,12 @@ function frame(now) {
   requestAnimationFrame(frame);
   const t = (now - t0) / 1000;
   for (const k of Object.keys(w)) w[k] = 0;
+  for (const k of Object.keys(restW)) w[k] = restW[k];      // her resting face (head3d.json rest.weights); motion below only adds to it
   const wave = 0.5 - 0.5 * Math.cos(t * 2.2);
   if (mode === 'clip' && clip && clip.frames) playClip(reduce ? 0.4 : t);
   else {
     turnHead(0, 0, 0);
-    if (mode === 'smile') { lr('mouthSmile', wave); lr('cheekSquint', wave * 0.6); }
+    if (mode === 'smile') { const add = (n, v) => { for (const sd of ['Left', 'Right']) w[n + sd] = Math.max(w[n + sd] || 0, v); }; if (has('mouthSmileLeft')) { add('mouthSmile', wave); add('cheekSquint', wave * 0.6); } else lr('mouthSmile', wave); }
     if (mode === 'jaw') w.jawOpen = wave;
     if (mode === 'blink') lr('eyeBlink', Math.pow(wave, 3));
   }

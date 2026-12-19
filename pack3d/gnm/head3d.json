@@ -1,0 +1,155 @@
+{
+ "what": "PROOF build (lane hc): fitted GNM V4 neutral (identity from gnm/cinematic/gnm_fit.npz), grey materials, no texture, no hair; 52 ARKit morphs from GNM OpenXR->PCA (hc_gnm_morphs.py)",
+ "units": "metres, glTF axes (X = her left = viewer right, Y up, she faces +Z); world = her real webcam frame, Cam at (0,1.02,0) pitched up 6 deg",
+ "nodes": [
+  "Root",
+  "Chest",
+  "Neck",
+  "Head",
+  "Jaw",
+  "EyeL",
+  "EyeR",
+  "Face",
+  "TeethUpper",
+  "TeethLower",
+  "Tongue",
+  "EyeballL",
+  "EyeballR",
+  "ShoulderL",
+  "ShoulderR",
+  "CamRig",
+  "Cam"
+ ],
+ "meshes": {
+  "Face": {
+   "vertices": 12466,
+   "triangles": 24820,
+   "morphs": 52
+  },
+  "TeethUpper": {
+   "vertices": 1440,
+   "triangles": 2828,
+   "morphs": 52
+  },
+  "TeethLower": {
+   "vertices": 1440,
+   "triangles": 2828,
+   "morphs": 52
+  },
+  "Tongue": {
+   "vertices": 933,
+   "triangles": 1824,
+   "morphs": 52
+  },
+  "EyeballL": {
+   "vertices": 771,
+   "triangles": 1512,
+   "morphs": 0
+  },
+  "EyeballR": {
+   "vertices": 771,
+   "triangles": 1512,
+   "morphs": 0
+  }
+ },
+ "morphs": [
+  "browDownLeft",
+  "browDownRight",
+  "browInnerUp",
+  "browOuterUpLeft",
+  "browOuterUpRight",
+  "cheekPuff",
+  "cheekSquintLeft",
+  "cheekSquintRight",
+  "eyeBlinkLeft",
+  "eyeBlinkRight",
+  "eyeLookDownLeft",
+  "eyeLookDownRight",
+  "eyeLookInLeft",
+  "eyeLookInRight",
+  "eyeLookOutLeft",
+  "eyeLookOutRight",
+  "eyeLookUpLeft",
+  "eyeLookUpRight",
+  "eyeSquintLeft",
+  "eyeSquintRight",
+  "eyeWideLeft",
+  "eyeWideRight",
+  "jawForward",
+  "jawLeft",
+  "jawOpen",
+  "jawRight",
+  "mouthClose",
+  "mouthDimpleLeft",
+  "mouthDimpleRight",
+  "mouthFrownLeft",
+  "mouthFrownRight",
+  "mouthFunnel",
+  "mouthLeft",
+  "mouthLowerDownLeft",
+  "mouthLowerDownRight",
+  "mouthPressLeft",
+  "mouthPressRight",
+  "mouthPucker",
+  "mouthRight",
+  "mouthRollLower",
+  "mouthRollUpper",
+  "mouthShrugLower",
+  "mouthShrugUpper",
+  "mouthSmileLeft",
+  "mouthSmileRight",
+  "mouthStretchLeft",
+  "mouthStretchRight",
+  "mouthUpperUpLeft",
+  "mouthUpperUpRight",
+  "noseSneerLeft",
+  "noseSneerRight",
+  "tongueOut"
+ ],
+ "morphConvention": "weight 1 = GNM OpenXR one-hot converted to PCA (model extreme, not her measured extreme); ARKit Left = her own left (+X)",
+ "rest": {
+  "weights": {
+   "mouthSmileLeft": 0.7,
+   "mouthSmileRight": 0.7,
+   "cheekSquintLeft": 0.4,
+   "cheekSquintRight": 0.4,
+   "jawOpen": 0.12
+  },
+  "note": "warm smile used as the resting face (smile .7, cheekSquint .4, jawOpen .12); gaze level (eyeLook 0)"
+ },
+ "eyes": {
+  "nodes": [
+   "EyeL",
+   "EyeR"
+  ],
+  "meshes": [
+   "EyeballL",
+   "EyeballR"
+  ],
+  "eyeballsHaveMorphs": false,
+  "maxYawDeg": 0.0,
+  "maxPitchUpDeg": 0.0,
+  "maxPitchDownDeg": 0.0,
+  "note": "eyeballs are separate meshes under EyeL/EyeR (pivot = fitted rotation centre); eyeLook* morphs on Face move only the lids; the page turns the bones"
+ },
+ "restHead": {
+  "eyesMid": [
+   0.04783836707894823,
+   1.2387325622592984,
+   -0.8517433217115509
+  ]
+ },
+ "checks": "see mallory-blender/.work/hc/checks.json",
+ "state": {
+  "source": "Her head shape fitted by a parametric head model (GNM) to 20 frames of her real turnaround video; the nose outline is within 0.5 mm of her real profile",
+  "skin": null,
+  "mouth": "Teeth and tongue of the head model as separate meshes (her own teeth are being built)",
+  "eyes": "Eyeballs as separate meshes, no iris picture yet",
+  "missing": [
+   "Skin picture: plain grey for now, her real skin from the turnaround frames is being baked",
+   "Her real teeth, gums and tongue",
+   "Hair, shoulders and clothes",
+   "Iris and eye colour"
+  ]
+ }
+}

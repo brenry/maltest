@@ -144,12 +144,9 @@ if (mic.supported) {
 // targets, no picture is ever bent. If 3D cannot run (no WebGL, or the head file is missing) the page tries the film of real
 // frames (app/reel.js, app/video.js), then the old picture, and at the very last the still real frame; the chat always works.
 async function loadAvatar() {
-  const want = new URLSearchParams(location.search).get('avatar');   // ?avatar=reel (or video, avatar, stage3d) tries that player first, to compare them
   const players = [['./app/stage3d.js', 'createAvatar', { packUrl: './pack3d/rig/', strict: true }], ['./app/reel.js', 'createAvatar', { packUrl: './pack/' }],
     ['./app/video.js', 'createVideo', { packUrl: './pack/' }], ['./app/avatar.js', 'createAvatar', { packUrl: './pack/' }],
     ['./app/stage3d.js', 'createAvatar', { packUrl: './pack3d/rig/', still: './pack/stage.jpg', makeRenderer: () => { throw new Error('other players failed'); } }]];   // last: the still real frame
-  if (want === 'hero') players.unshift(['./app/stage-hero.js', 'createAvatar', { packUrl: './pack3d/head/', strict: true }]);   // ?avatar=hero: the lit hero 3D renderer first (not in the default order)
-  players.sort((a, b) => (b[0].includes('/' + want + '.js') ? 1 : 0) - (a[0].includes('/' + want + '.js') ? 1 : 0));
   let lastErr = null;
   for (const [file, make, opts] of players) {
     let a = null;
