@@ -110,6 +110,7 @@
   "Neck",
   "ShoulderL",
   "ShoulderR",
+  "Body",
   "Chest",
   "Root",
   "Cam"
@@ -161,7 +162,7 @@
    -0.934
   ]
  },
- "hierarchy": "Root>Chest>(Neck>Head>(Jaw, EyeL>EyeballL, EyeR>EyeballR, Face, TeethUpper, TeethLower, Tongue, Hair), ShoulderL, ShoulderR); Cam is a scene root",
+ "hierarchy": "Root>Chest>(Neck>Head>(Jaw, EyeL>EyeballL, EyeR>EyeballR, Face, TeethUpper, TeethLower, Tongue, Hair), ShoulderL, ShoulderR, Body); Cam is a scene root",
  "jaw": "lower teeth, gums and tongue follow jawOpen through MORPH TARGETS (same 52 names on TeethUpper/TeethLower/Tongue); the Jaw node is a pivot marker, nothing is skinned to it",
  "eyes": {
   "nodes": [
@@ -189,25 +190,9 @@
   },
   "suggestedMaxYawDeg": 30,
   "suggestedMaxPitchDeg": 20,
-  "colours": {
-   "sclera": [
-    0.8,
-    0.77,
-    0.72
-   ],
-   "iris": [
-    0.1,
-    0.13,
-    0.06
-   ],
-   "pupil": [
-    0.01,
-    0.01,
-    0.01
-   ]
-  },
-  "texture": false,
-  "corneaShell": false,
+  "colours": null,
+  "texture": true,
+  "corneaShell": true,
   "note": "eyeballs have no morphs; eyeLook* morphs on Face move the lids only; the page turns EyeL/EyeR (local +Z = forward)"
  },
  "meshes": {
@@ -219,14 +204,14 @@
    "texture": "skin_1001_4k.png"
   },
   "EyeballL": {
-   "vertices": 385,
-   "triangles": 744,
+   "vertices": 795,
+   "triangles": 1512,
    "morphs": 0,
    "source": "GNM V4 fitted"
   },
   "EyeballR": {
-   "vertices": 385,
-   "triangles": 744,
+   "vertices": 795,
+   "triangles": 1512,
    "morphs": 0,
    "source": "GNM V4 fitted"
   },
@@ -267,6 +252,12 @@
    "triangles": 45982,
    "morphs": 0,
    "source": "hair.glb :: Hair, HairCap"
+  },
+  "Body": {
+   "vertices": 10682,
+   "triangles": 19674,
+   "morphs": 0,
+   "source": "body.glb :: Body"
   }
  },
  "oral": {
@@ -281,18 +272,29 @@
   "morphs": "nearest-4 GNM vertex delta transfer (all 52)"
  },
  "hairbody": {
-  "source": "hair.glb",
-  "frame": "gnm",
+  "source": "body.glb",
+  "frame": "site",
   "meshes": [
    [
-    "Hair",
-    "Hair"
-   ],
-   [
-    "HairCap",
-    "Hair"
+    "Body",
+    "Body"
    ]
-  ]
+  ],
+  "also": {
+   "source": "hair.glb",
+   "frame": "gnm",
+   "meshes": [
+    [
+     "Hair",
+     "Hair"
+    ],
+    [
+     "HairCap",
+     "Hair"
+    ]
+   ],
+   "also": null
+  }
  },
  "skin": {
   "texture": "skin_1001_4k.png",
@@ -531,18 +533,19 @@
    }
   }
  },
- "bytes": 11096020,
+ "bytes": 11676980,
  "warnings": [],
  "state": {
   "source": "Her head shape fitted by a parametric head model (GNM) to 20 frames of her real turnaround video; the nose outline is within 0.5 mm of her real profile",
   "skin": "Her real skin, baked from the 20 turnaround frames with the microphone, boom and hair rejected and the purple room light taken out",
   "mouth": "28 teeth, gums and tongue built by Anyone3D from her real smile, closed and open frames, moving rigidly with the jaw (first fit: the lower front teeth still sit too high in her smile)",
-  "eyes": "Eyeballs with her real iris picture, stacked from open-eye frames of her 720p stream; they follow her gaze",
-  "hair": "Hair grown on her scalp and matched to her real outline in the turnaround frames, drawn as 42,000 strand-card triangles",
+  "eyes": "Eyeballs with her real brown iris, stacked from sharp open-eye frames of her 720p stream; they follow her gaze",
+  "hair": "Hair grown on her scalp and matched to her real outline in the turnaround frames, drawn as strand cards",
+  "body": "Shoulders and black top joined to the neck without a gap (arms still held out to the sides; hers rest on the desk)",
   "smile": "Resting face = her real smile, fitted to 7 smile frames of her 720p stream",
   "missing": [
-   "Shoulders and clothes",
-   "A soft hairline, the lower teeth position in the smile, and a dark mouth interior"
+   "Eyelashes, a soft hairline, and the lower teeth position in the smile",
+   "Arms resting on the desk, her real neckline"
   ]
  }
 }
