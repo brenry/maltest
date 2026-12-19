@@ -15,6 +15,7 @@
 // A player that has setGaze(sample) is handed the sample on every drawn frame; nothing else is asked of it.
 
 import { createGaze, clampLook, LIMITS as GAZE } from './gaze.js';
+import { LIVELY } from './emotion.js';
 
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
 const smooth = (x) => { x = clamp(x, 0, 1); return x * x * (3 - 2 * x); };
@@ -126,6 +127,7 @@ export function analyseLine(line) {
 
 /** How long before its beat each move starts: the wind-up a person makes before nodding, tilting, leaning. */
 export const LEAD = { nod: 0.14, shake: 0.1, tilt: 0.2, lean_in: 0.32, lean_back: 0.28, laugh: 0.1, shrug: 0.16, think: 0.09, perk_up: 0.14, beat: 0.08, smile: 0.2 };
+LEAD.grin = 0.22; LEAD.surprise = 0.1; LEAD.warm = 0.3;          // her feelings (app/emotion.js): a smile burst, surprise, a warm smile
 export const MIN_GAP = 0.36;                     // two cues never land on the same beat
 
 /** Timed cues for one line. Each cue: { t (start of the move, seconds into the line), hit (the beat it lands on), kind,
@@ -181,8 +183,20 @@ export function planLine(line, { rng = Math.random, reduced = false } = {}) {
   for (const m of low.matchAll(UNSURE)) add('shrug', wordAtChar(m.index).t0 + 0.1, 7.5, 0.7, 'unsure "' + m[0] + '"');
   let leaned = false;
   for (const m of low.matchAll(WARM)) { if (leaned) break; add('lean_in', wordAtChar(m.index).t0 + 0.05, 7.2, 0.8, 'warm or secret "' + m[0] + '"', { dur: r(1.3, 1.8) }); leaned = true; }
-  if (!leaned && (mood === 'soft' || WARM_INTENTS.has(intent)))
+  if (!leaned && (mood === 'soft' || mood === 'warm' || WARM_INTENTS.has(intent)))
     add('lean_in', (sentences[1] || sentences[0]).t0 + 0.05, 7.2, 0.7, 'warm line (' + (mood === 'soft' ? 'soft mood' : intent) + ')', { dur: r(1.4, 2) });
+
+  // how she feels about the line (mood from app/emotion.js). Her real smile (track of the real clip) comes as a short burst,
+  // f124-f138 with its peak at f134, then falls back to a half smile: so one burst on the word that carries the feeling.
+  const strongOf = (s) => { const free = s.words.filter((w) => !taken.has(w)); return (free.length ? free : s.words).reduce((a, b) => (b.stress > a.stress ? b : a)); };   // not a word that already nods or shakes
+  const feltOn = (s) => strongOf(s).t0 + 0.06;
+  const ownJoke = JOKE_INTENTS.has(intent) || intent === 'riddle' || intent === 'twister';   // her own punch line: she laughs after it
+  if (mood === 'laugh' && !laughed && ownJoke && !JOKE_INTENTS.has(intent)) { add('laugh', A.end + 0.12, 10, 0.8, 'laughs at her own punch line after the last word', { after: true }); laughed = true; }
+  if (mood === 'laugh' && !laughed && !ownJoke && intent !== 'laugh' && !greet && !opener && !/^(yes|yeah|yep|yup|absolutely|definitely|exactly)$/.test(w0.w)) { add('laugh', Math.max(0.12, w0.t0 + 0.05), 7.4, 0.7, 'laughs with the visitor (they were funny)'); laughed = true; }
+  if (mood === 'laugh' && ownJoke && sentences.length > 1) add('grin', feltOn(sentences[sentences.length - 1]), 6.5, 0.8, 'grins into the punch line', { dur: r(0.9, 1.2) });
+  if (mood === 'surprise' && !greet && !opener && !/^(yes|yeah|yep|yup|absolutely|definitely|exactly)$/.test(w0.w)) { add('surprise', Math.max(0.12, w0.t0 + 0.04), 7.4, 0.85, 'surprised by what she heard: brows up, perks up'); if (sentences.length > 1) add('grin', feltOn(sentences[1]), 6.8, 0.85, 'delight after the surprise', { dur: r(1, 1.3) }); }
+  if (mood === 'grin') { const s = sentences.find((x) => x.kind === '!') || sentences[0]; add('grin', Math.max(feltOn(s), greet ? w0.t0 + 0.5 : 0), 6.8, 0.85, 'delight, a real smile burst on "' + strongOf(s).raw + '"', { dur: r(1, 1.3) }); }
+  if (mood === 'warm') add('warm', feltOn(sentences[0]), 6.8, 0.7, 'warm smile through the line', { dur: r(1.3, 1.7) });
 
   // how each sentence ends
   sentences.forEach((s, k) => {
@@ -197,7 +211,7 @@ export function planLine(line, { rng = Math.random, reduced = false } = {}) {
   for (const w of beats) add('beat', w.t0 + 0.07, 2, 0.5, 'stressed word "' + w.raw + '"', { loud: w.peak });
 
   // after the last word her smile settles
-  add('smile', A.end + 0.3, 10, mood === 'soft' ? 0.6 : 0.85, 'settling smile after the line', { after: true, dur: r(1.6, 2.4) });
+  add('smile', A.end + 0.3, 10, mood === 'soft' ? 0.6 : 0.85, 'settling smile after the line', { after: true, dur: r(1.6, 2.4) * (LIVELY.has(mood) ? 1.4 : 1) });     // after a felt line the smile lingers longer
 
   // place them: strongest reasons first, weaker ones move aside or give way, so no two land on one beat
   const loudAt = (t) => { let p = 0; for (let f = Math.max(0, Math.round((t - 0.1) / 0.02)); f < Math.min(A.v.length, Math.round((t + 0.2) / 0.02)); f++) p = Math.max(p, A.v[f]); return p; };
@@ -232,7 +246,7 @@ export function planLine(line, { rng = Math.random, reduced = false } = {}) {
   placed.sort((a, b) => a.t - b.t);
   placed.forEach((c) => { c.t = +c.t.toFixed(3); c.hit = +c.hit.toFixed(3); if (c.dur) c.dur = +c.dur.toFixed(2); });
   // the posture she holds for this line
-  const posture = mood === 'soft' || WARM_INTENTS.has(intent) ? 'leaning_in' : 'upright';
+  const posture = mood === 'soft' || mood === 'warm' || WARM_INTENTS.has(intent) ? 'leaning_in' : 'upright';
   return Object.assign(placed, { analysis: A, dropped, posture });
 }
 
@@ -269,6 +283,11 @@ export const CURVES = {
   perk_up: (s) => ({ y: [[0, 0], [0.08, 1.3 * s], [0.24, -5.6 * s], [0.5, -3 * s], [0.95, 0]], zoom: [[0, 0], [0.24, 0.013 * s], [0.95, 0]], brow: [[0, 0], [0.08, 0], [0.22, s], [0.56, 0.6 * s], [0.95, 0]], smile: [[0, 0], [0.25, 0.5 * s], [0.9, 0.3 * s], [1.4, 0]] }),
   beat: (s) => ({ brow: [[0, 0], [0.1, 0.75 * s], [0.25, 0.5 * s], [0.46, 0]], y: [[0, 0], [0.06, -0.7 * s], [0.17, 2.4 * s], [0.42, 0]] }),
   brow: (s) => ({ brow: [[0, 0], [0.1, 0.8 * s], [0.3, 0.55 * s], [0.5, 0]] }),
+  // a real smile burst (her real one: up in 0.3 s, peak, back to a half smile), and surprise: brows shoot up, head lifts, then a smile
+  // real burst f124-f138: 0.25 s up, a peak of about 0.15 s (f131-f134), a fast drop to a half smile of a fifth of the peak that lingers
+  grin: (s, d = 1.1) => ({ smile: [[0, 0], [0.12, 0.3 * s], [0.3, 0.9 * s], [0.45, 0.85 * s], [0.58, 0.2 * s], [d, 0.17 * s], [d + 0.5, 0]], brow: [[0, 0], [0.15, 0.3 * s], [0.55, 0]], y: [[0, 0], [0.25, -1.4 * s], [d, 0]] }),
+  warm: (s, d = 1.5) => ({ smile: [[0, 0], [0.45, 0.5 * s], [d - 0.4, 0.4 * s], [d, 0.12 * s], [d + 0.5, 0]], brow: [[0, 0], [0.4, 0.2 * s], [d, 0]] }),
+  surprise: (s) => ({ brow: [[0, 0], [0.1, s], [0.55, 0.8 * s], [1.1, 0]], y: [[0, 0], [0.1, -4.5 * s], [0.5, -3.2 * s], [1.1, 0]], zoom: [[0, 0], [0.1, -0.012 * s], [1.1, 0]], smile: [[0, 0], [0.25, 0.1 * s], [0.6, 0.55 * s], [1.5, 0]] }),
   smile: (s, d = 1.8) => ({ smile: [[0, 0], [0.4, 0.5 * s], [d * 0.6, 0.42 * s], [d, 0]] }),
 };
 const POSTURES = {                                 // held offsets for the old avatar
@@ -378,6 +397,7 @@ export function createDirector({ avatar, onIdleLine = null, voice = null,
       avatar.gesture(c.kind, s); via = 'rig';
       if (c.kind === 'think' && avatar.lookAt) queue.push({ at: T + (c.dur || 0.8) - 0.15, quiet: true, cue: { kind: 'look', x: 0, y: 0, dur: 0.5, strength: 0, why: 'eyes back to the camera' } });
     } else if (rig && c.kind === 'beat') { play(CURVES.brow(s), T, c.kind); }
+    else if (rig && c.kind === 'surprise') { avatar.gesture('perk_up', s); play(CURVES.surprise(s), T, c.kind); via = 'rig'; }   // the rig moves the head; brows and smile through pose()
     else if (CURVES[c.kind]) play(CURVES[c.kind](s, c.dur, dir), T, c.kind);
     if (c.brow) play(CURVES.brow(s), T, 'brow');
     lastFire = T;

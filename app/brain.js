@@ -3,6 +3,7 @@
 //
 //   createBrain(lines) -> { pick(intent), reply(text), intents, state() }
 //   intentOf(text)     -> the intent a message would match with no conversation memory
+//   each reply carries a mood from app/emotion.js (smile soft brow, and the livelier grin laugh warm surprise)
 //
 // How a message is matched
 //   1. normalise: lower case, contractions and chat slang spelled out ("u r" -> "you are", "wyd" -> "what are you doing"),
@@ -14,6 +15,7 @@
 //      she asked last and the visitor's mood. Follow-ups ("why", "really?", "tell me more", "another one", "what about you")
 //      are resolved against the last topic; an answer to her own question gets a fitting reaction.
 // Nothing is sent anywhere and nothing is stored: the memory is a plain object that dies with the page.
+import { feelLine } from './emotion.js';
 
 // ---------------------------------------------------------------------------------------------------------------- words
 const SLANG = {
@@ -431,7 +433,7 @@ export function createBrain(lines, opts = {}) {
     else if (S.mood === 'sad' && S.turn - S.moodTurn > 3) S.mood = 'neutral';
     // mood passed through: the line's own mood, softened while the visitor is having a hard time
     const mood = S.mood === 'sad' && line.mood === 'smile' && S.turn !== S.moodTurn ? 'soft' : line.mood;
-    return { ...line, mood, why: why || line.intent, ...extra };
+    return { ...line, mood: feelLine(line, mood, S), why: why || line.intent, ...extra };
   }
   const say = (intent, why, o) => deliver(choose(intent, o) || choose('fallback'), why || intent);
 
@@ -469,6 +471,7 @@ export function createBrain(lines, opts = {}) {
 
   function reply(text) {
     S.turn++;
+    S.heard = text;                              // what the visitor just wrote: app/emotion.js reacts to it (funny, kind, news)
     const n = normalise(text); const scores = scoreAll(n); const top = scores[0] || null;
     const sc = (i) => (scores.find((x) => x.intent === i) || { score: 0 }).score;
     const pending = S.pending && S.turn - S.pendingTurn <= 2 ? S.pending : null; const pendingLine = S.pendingLine;
@@ -640,6 +643,7 @@ export function createBrain(lines, opts = {}) {
 
   /** Say a line of a given intent (the page uses this for the intro and the idle nudge). */
   function pick(intent) {
+    S.heard = '';
     const line = choose(has(intent) ? intent : 'fallback');
     return deliver(line, intent);
   }
