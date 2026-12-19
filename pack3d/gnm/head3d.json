@@ -337,12 +337,12 @@
  "sparse": {
   "thresholdMm": 0.02,
   "nonzeroPerMesh": {
-   "Face": 195730,
+   "Face": 196878,
    "TeethUpper": 0,
    "TeethLower": 438947,
    "Tongue": 17655,
-   "OralLining": 14324,
-   "Lashes": 11454
+   "OralLining": 14384,
+   "Lashes": 11463
   },
   "perMorph": {
    "Face": {
@@ -364,8 +364,8 @@
     "eyeLookOutRight": 1437,
     "eyeLookUpLeft": 1381,
     "eyeLookUpRight": 1381,
-    "eyeSquintLeft": 4864,
-    "eyeSquintRight": 4892,
+    "eyeSquintLeft": 5326,
+    "eyeSquintRight": 5346,
     "eyeWideLeft": 1483,
     "eyeWideRight": 1485,
     "jawForward": 3876,
@@ -385,8 +385,8 @@
     "mouthPressRight": 3133,
     "mouthPucker": 3885,
     "mouthRight": 6006,
-    "mouthRollLower": 3697,
-    "mouthRollUpper": 3751,
+    "mouthRollLower": 3820,
+    "mouthRollUpper": 3860,
     "mouthShrugLower": 3881,
     "mouthShrugUpper": 3870,
     "mouthSmileLeft": 5552,
@@ -588,8 +588,8 @@
     "eyeLookOutRight": 0,
     "eyeLookUpLeft": 0,
     "eyeLookUpRight": 0,
-    "eyeSquintLeft": 346,
-    "eyeSquintRight": 359,
+    "eyeSquintLeft": 373,
+    "eyeSquintRight": 391,
     "eyeWideLeft": 0,
     "eyeWideRight": 0,
     "jawForward": 407,
@@ -609,7 +609,7 @@
     "mouthPressRight": 407,
     "mouthPucker": 407,
     "mouthRight": 407,
-    "mouthRollLower": 406,
+    "mouthRollLower": 407,
     "mouthRollUpper": 407,
     "mouthShrugLower": 407,
     "mouthShrugUpper": 406,
@@ -645,7 +645,7 @@
     "eyeLookUpLeft": 306,
     "eyeLookUpRight": 306,
     "eyeSquintLeft": 306,
-    "eyeSquintRight": 306,
+    "eyeSquintRight": 315,
     "eyeWideLeft": 306,
     "eyeWideRight": 306,
     "jawForward": 0,
@@ -683,7 +683,7 @@
    }
   }
  },
- "bytes": 17850760,
+ "bytes": 17867388,
  "warnings": [
   "rest_r11.json has no ARKit weights; default kept"
  ],
@@ -692,12 +692,16 @@
   "restSmile_plus_eyes_smile_max_mm": 2.824,
   "blink_fix_eyeBlinkLeft_max_mm": 3.315,
   "blink_fix_eyeBlinkRight_max_mm": 3.691,
-  "blink_fix_mouthSmileLeft_max_mm": 1.29,
-  "blink_fix_mouthSmileRight_max_mm": 1.289,
-  "blink_fix_mouthUpperUpLeft_max_mm": 1.6,
-  "blink_fix_mouthUpperUpRight_max_mm": 1.6,
+  "blink_fix_mouthSmileLeft_max_mm": 3.457,
+  "blink_fix_mouthSmileRight_max_mm": 3.548,
+  "blink_fix_mouthUpperUpLeft_max_mm": 3.659,
+  "blink_fix_mouthUpperUpRight_max_mm": 3.49,
   "blink_fix_restSmile_max_mm": 2.5,
   "blink_fix_jawOpen_max_mm": 5.817,
+  "blink_fix_eyeSquintLeft_max_mm": 0.833,
+  "blink_fix_eyeSquintRight_max_mm": 0.833,
+  "blink_fix_mouthRollLower_max_mm": 1.731,
+  "blink_fix_mouthRollUpper_max_mm": 1.59,
   "blink_rest": {
    "fraction": 0.12,
    "lower_share": 1.0,
@@ -762,7 +766,7 @@
   },
   "liner": {
    "overlay": "liner_overlay.png",
-   "skin": "base_4k_p4ey.png",
+   "skin": "base_4k_p4mo.png",
    "size": [
     4096,
     4096
