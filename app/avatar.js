@@ -295,6 +295,9 @@ export function createAvatar(canvas, { packUrl }) {
       pc: still ? 0 : 0.07 * wander(t + 2, 0.5, 0.83, 0.31) + 0.025 * wander(t, 9, 13.3, 5.1),
       ...forced,
     };
+    // Owner order: no bending or stretching of the photo. Until the real 3D head replaces this picture she holds still;
+    // only her eyelids and her real mouth frames move. pose({ morph: true, ... }) lifts it for checking.
+    if (!forced.morph) Object.assign(pose, { x: 0, y: 0, rot: 0, zoom: 0, breath: 0, smile: 0, brow: 0, camX: 0, camY: 0, yaw: 0, pitch: 0, gazeX: 0, gazeY: 0, hair: 0 });
     shown = pose;
     if (fresh) gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, comp);
     gl.uniform4f(U.H, pose.x + pose.yaw * 2.2, pose.y + pose.pitch * 1.3, pose.rot + pose.yaw * 0.006, pose.zoom);
