@@ -139,7 +139,7 @@ function zoom(f) { orbit.dist = Math.max(orbit.min, Math.min(orbit.max, orbit.di
 stage.addEventListener('wheel', (e) => { e.preventDefault(); zoom(Math.exp(e.deltaY * 0.0012)); }, { passive: false });
 
 // ---- the model
-let morphMeshes = [], head = null, headRest = null, neck = null, neckRest = null, jaw = null, tris = 0, morphNames = [], restW = {}, info = null, clip = null;
+let morphMeshes = [], head = null, headRest = null, neck = null, neckRest = null, jaw = null, tris = 0, morphNames = [], restW = {}, info = null, clip = null, gains = null, eyeL = null, eyeR = null;
 const has = (n) => morphNames.includes(n);
 
 async function firstGlb() {
@@ -163,14 +163,14 @@ async function boot() {
       const g = o.geometry; tris += (g.index ? g.index.count : g.attributes.position.count) / 3;
       if (o.morphTargetDictionary) { morphMeshes.push(o); for (const n of Object.keys(o.morphTargetDictionary)) if (!morphNames.includes(n)) morphNames.push(n); }
     }
-    if (o.isBone || o.type === 'Object3D') { if (o.name === 'Head') head = o; if (o.name === 'Neck') neck = o; if (o.name === 'Jaw') jaw = o; }
+    if (o.isBone || o.type === 'Object3D') { if (o.name === 'Head') head = o; if (o.name === 'Neck') neck = o; if (o.name === 'Jaw') jaw = o; if (o.name === 'EyeL') eyeL = o; if (o.name === 'EyeR') eyeR = o; }
   });
   if (head) headRest = head.quaternion.clone();
   if (neck) neckRest = neck.quaternion.clone();
   const box = new THREE.Box3().setFromObject(gltf.scene); const c = box.getCenter(new THREE.Vector3()); const s = box.getSize(new THREE.Vector3());
   orbit.target.copy(c); orbit.dist = Math.max(0.4, Math.max(s.x, s.y) * 2.35); orbit.min = orbit.dist * 0.5; orbit.max = orbit.dist * 2.2; placeCamera();
   const base = url.replace(/[^/]*$/, '');
-  [info, clip] = await Promise.all([json(base + 'head3d.json?b=' + BUILD), json('./pack3d/perf/capture.json')]);
+  [info, clip, gains] = await Promise.all([json(base + 'head3d.json?b=' + BUILD), json('./pack3d/perf/capture.json'), json(base + 'drive_gains.json?b=' + BUILD)]);   // gains: measured on her real frames (w' = offset + gain * w)
   restW = (info && info.rest && info.rest.weights) || {};
   if (!clip || !clip.frames || morphNames.length < 20) setMode(has('mouthSmileLeft') || has('mouthSmile') ? 'smile' : 'still', true);
   $('load').hidden = true; $('hint').hidden = false;
@@ -209,7 +209,7 @@ function report(gltf, size) {
 let mode = 'clip', spin = false, wire = false, t0 = performance.now();
 const w = {};                                             // morph weights for this frame
 function setMorphs() {
-  for (const m of morphMeshes) for (const [n, i] of Object.entries(m.morphTargetDictionary)) m.morphTargetInfluences[i] = Math.max(0, Math.min(1, w[n] || 0));
+  for (const m of morphMeshes) for (const [n, i] of Object.entries(m.morphTargetDictionary)) m.morphTargetInfluences[i] = Math.max(0, Math.min((gains && gains.max && gains.max[n]) || 1, w[n] || 0));   // a blink may go past 1: the head model leaves a 2.4 mm lid gap at 1
 }
 const lr = (n, v) => { if (has(n + 'Left')) { w[n + 'Left'] = v; w[n + 'Right'] = v; } else w[n] = v; };
 const e = new THREE.Euler(0, 0, 0, 'YXZ'), qd = new THREE.Quaternion();
@@ -219,13 +219,28 @@ function turnHead(yaw, pitch, roll) {
   if (neck) { e.set(-pitch * RAD * 0.4, yaw * RAD * 0.4, roll * RAD * 0.4); neck.quaternion.copy(neckRest).multiply(qd.setFromEuler(e)); }
 }
 const SMILE_CH = /^(mouthSmile|mouthDimple|cheekSquint|mouthStretch)/;   // when her exact smile (restSmile, fitted to her real smile frames) is the resting face, the clip's own weak smile channels are not stacked on it
+// eyeballs: the look channels turn the eye nodes (the head model's look shapes move the lids only). Her left is +X.
+const eq = new THREE.Euler(0, 0, 0, 'YXZ');
+function turnEyes() {
+  const g = (n) => Math.max(0, Math.min(1, w[n] || 0));
+  if (eyeL) { eq.set((g('eyeLookDownLeft') - g('eyeLookUpLeft')) * 22 * RAD, (g('eyeLookOutLeft') - g('eyeLookInLeft')) * 30 * RAD, 0); eyeL.quaternion.setFromEuler(eq); }
+  if (eyeR) { eq.set((g('eyeLookDownRight') - g('eyeLookUpRight')) * 22 * RAD, (g('eyeLookInRight') - g('eyeLookOutRight')) * 30 * RAD, 0); eyeR.quaternion.setFromEuler(eq); }
+}
 function playClip(t) {
   const F = clip.frames, n = F.length, fps = clip.fps || 30;
   let x = (t * fps) % (2 * (n - 1)); if (x > n - 1) x = 2 * (n - 1) - x;          // forward then back, so there is no jump at the loop
   const i = Math.floor(x), k = x - i, a = F[i], b = F[Math.min(n - 1, i + 1)];
-  for (const name of morphNames) { if (restW.restSmile && SMILE_CH.test(name)) continue; const va = a.bs[name], vb = b.bs[name]; if (va !== undefined) w[name] = Math.max(w[name] || 0, va + (vb - va) * k); }
   const open = ((a.mouth && a.mouth.open) || 0) + ((((b.mouth && b.mouth.open) || 0) - ((a.mouth && a.mouth.open) || 0)) * k);
-  if (has('jawOpen')) w.jawOpen = Math.max(w.jawOpen || 0, Math.min(1, open * 3.2));   // the tracker under-reads her jaw; her measured lip gap drives it
+  if (gains) {                                            // measured drive: every channel, her smile included, scaled to match her real frames
+    const G = gains.gain || {}, O = gains.offset || {}, C = gains.couple || {}, bs = {};
+    for (const name of morphNames) { const va = a.bs[name], vb = b.bs[name]; if (va !== undefined) bs[name] = va + (vb - va) * k; }
+    for (const name of Object.keys(bs)) { let v = (O[name] || 0) + (G[name] ?? 1) * bs[name]; const c = C[name]; if (c) v += c.k * (c.from === 'mouth.open' ? open : (bs[c.from] || 0)); w[name] = v; }
+    for (const n of Object.keys(restW)) w[n] = 0;         // the resting smile is not stacked on her real performance
+    for (const [n, v] of Object.entries(gains.rest || {})) if (has(n)) w[n] = v;
+  } else {
+    for (const name of morphNames) { if (restW.restSmile && SMILE_CH.test(name)) continue; const va = a.bs[name], vb = b.bs[name]; if (va !== undefined) w[name] = Math.max(w[name] || 0, va + (vb - va) * k); }
+    if (has('jawOpen')) w.jawOpen = Math.max(w.jawOpen || 0, Math.min(1, open * 3.2));   // the tracker under-reads her jaw; her measured lip gap drives it
+  }
   const r0 = (clip.rest && clip.rest.head && clip.rest.head.rot) || [0, 0, 0];
   const r = [0, 1, 2].map((j) => a.head.rot[j] + (b.head.rot[j] - a.head.rot[j]) * k - r0[j]);
   turnHead(r[0], r[1], r[2]);
@@ -242,9 +257,11 @@ function frame(now) {
     if (mode === 'smile' && has('restSmile')) w.restSmile = wave;   // neutral <-> her real smile
     else if (mode === 'smile') { const add = (n, v) => { for (const sd of ['Left', 'Right']) w[n + sd] = Math.max(w[n + sd] || 0, v); }; if (has('mouthSmileLeft')) { add('mouthSmile', wave); add('cheekSquint', wave * 0.6); } else lr('mouthSmile', wave); }
     if (mode === 'jaw') w.jawOpen = wave;
-    if (mode === 'blink') lr('eyeBlink', Math.pow(wave, 3));
+    if (mode === 'blink') lr('eyeBlink', Math.pow(wave, 3) * ((gains && gains.max && gains.max.eyeBlinkLeft) || 1));
   }
+  for (const k of Object.keys(force)) w[k] = force[k];   // checks only: window.malloryViewer.force.jawOpen = 1
   setMorphs();
+  turnEyes();
   if (spin && !reduce) orbit.yaw = 70 * Math.sin(t * 0.35);
   placeCamera();
   renderer.render(scene, camera);
@@ -261,7 +278,8 @@ $('wire').addEventListener('click', () => {
   wire = !wire; $('wire').setAttribute('aria-pressed', String(wire));
   scene.traverse((o) => { if (o.isMesh) for (const m of [].concat(o.material)) m.wireframe = wire; });
 });
-window.malloryViewer = { orbit, setMode, get mode() { return mode; }, get morphNames() { return morphNames; }, w };
+const force = {};
+window.malloryViewer = { force, orbit, setMode, get mode() { return mode; }, get morphNames() { return morphNames; }, w };
 boot();
 </script>
 </body>
