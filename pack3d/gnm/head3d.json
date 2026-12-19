@@ -204,7 +204,7 @@
    "triangles": 24820,
    "morphs": 54,
    "source": "GNM V4 fitted",
-   "texture": "base_2k.jpg"
+   "texture": "base_4k.png"
   },
   "EyeballL": {
    "vertices": 795,
@@ -317,7 +317,7 @@
   }
  },
  "skin": {
-  "texture": "base_2k.jpg",
+  "texture": "base_4k.png",
   "size": 2048,
   "fallbackRGB": null,
   "uv": "GNM UDIM 1001 folded to 0..1, glTF v = 1 - v"
@@ -671,13 +671,13 @@
    }
   }
  },
- "bytes": 7702528,
+ "bytes": 9374096,
  "warnings": [
-  "rest_r09.json has no ARKit weights; default kept"
+  "rest_r10.json has no ARKit weights; default kept"
  ],
  "state": {
   "source": "Her head shape fitted by a parametric head model (GNM) to 20 frames of her real turnaround video; the nose outline is within 0.5 mm of her real profile",
-  "skin": "Her real skin from the turnaround frames, cleaned of baked shadows, with fine pores and freckles projected from sharpened copies of her own frames (OpenArt), plus her eye makeup: dark upper lash line with the outer flick, defined brows",
+  "skin": "Her real skin, baked from the 20 turnaround frames and cleaned of baked shadows and seams, with fine pores and freckles projected from sharpened copies of her own frames (OpenArt), her eye makeup (dark upper lash line with a small wing, soft lower line, darker lashes), defined brows, and surface relief and shine maps",
   "mouth": "32 teeth, gums, tongue and a dark mouth lining, built by Anyone3D from her real smile, closed and open frames and packed along her jaw arch; in her smile only the even upper row shows",
   "eyes": "Eyeballs with her real dark brown iris (brightness set from the measured iris-to-white ratio in her frames), a wet clear layer, and eyelashes that follow her blinks",
   "hair": "Hair grown on her scalp and matched to her real outline in the turnaround frames, drawn as strand cards, now in her copper-auburn colour with lighter ends",
@@ -686,8 +686,8 @@
   "missing": [
    "Hair falling behind her left shoulder as one smooth sheet, with soft edges and sheen",
    "Lower teeth and tongue when the mouth opens wide",
-   "Skin relief and shine maps on the page, darker fuller lashes, lighter brows",
-   "Arms resting on the desk, her real neckline"
+   "Rebuilt eyes (darker iris, her lid shape) and a softer eye highlight",
+   "Arms resting on the desk, her real neckline, skin without the band on the chest"
   ]
  }
 }
