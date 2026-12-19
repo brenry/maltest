@@ -21,9 +21,13 @@
  },
  "rest": {
   "weights": {
-   "restSmile": 1.0
+   "mouthSmileLeft": 0.7,
+   "mouthSmileRight": 0.7,
+   "cheekSquintLeft": 0.4,
+   "cheekSquintRight": 0.4,
+   "jawOpen": 0.12
   },
-  "source": "rest.json",
+  "source": "default warm smile (hc_build.py WARM)",
   "note": "resting face = her warm smile; gaze level (eyeLook* 0, EyeL/EyeR identity)"
  },
  "restHead": {
@@ -92,7 +96,8 @@
   "Face",
   "TeethUpper",
   "TeethLower",
-  "Tongue"
+  "Tongue",
+  "Lashes"
  ],
  "morphConvention": "weight 1 = GNM OpenXR one-hot converted to PCA (model extreme, not her measured extreme); ARKit Left = her own left (+X)",
  "nodes": [
@@ -103,6 +108,7 @@
   "TeethLower",
   "Tongue",
   "Hair",
+  "Lashes",
   "Jaw",
   "EyeL",
   "EyeR",
@@ -258,6 +264,13 @@
    "triangles": 19674,
    "morphs": 0,
    "source": "body.glb :: Body"
+  },
+  "Lashes": {
+   "vertices": 612,
+   "triangles": 716,
+   "morphs": 53,
+   "source": "lashes.npz",
+   "root_gap_mm_median": 0.84
   }
  },
  "oral": {
@@ -308,7 +321,8 @@
    "Face": 193635,
    "TeethUpper": 0,
    "TeethLower": 148896,
-   "Tongue": 116576
+   "Tongue": 116576,
+   "Lashes": 11442
   },
   "perMorph": {
    "Face": {
@@ -530,21 +544,80 @@
     "noseSneerRight": 3386,
     "tongueOut": 3888,
     "restSmile": 3888
+   },
+   "Lashes": {
+    "browDownLeft": 450,
+    "browDownRight": 306,
+    "browInnerUp": 612,
+    "browOuterUpLeft": 306,
+    "browOuterUpRight": 306,
+    "cheekPuff": 561,
+    "cheekSquintLeft": 459,
+    "cheekSquintRight": 450,
+    "eyeBlinkLeft": 306,
+    "eyeBlinkRight": 306,
+    "eyeLookDownLeft": 306,
+    "eyeLookDownRight": 306,
+    "eyeLookInLeft": 306,
+    "eyeLookInRight": 306,
+    "eyeLookOutLeft": 306,
+    "eyeLookOutRight": 306,
+    "eyeLookUpLeft": 306,
+    "eyeLookUpRight": 306,
+    "eyeSquintLeft": 306,
+    "eyeSquintRight": 306,
+    "eyeWideLeft": 306,
+    "eyeWideRight": 306,
+    "jawForward": 0,
+    "jawLeft": 0,
+    "jawOpen": 504,
+    "jawRight": 0,
+    "mouthClose": 0,
+    "mouthDimpleLeft": 36,
+    "mouthDimpleRight": 36,
+    "mouthFrownLeft": 0,
+    "mouthFrownRight": 0,
+    "mouthFunnel": 0,
+    "mouthLeft": 531,
+    "mouthLowerDownLeft": 0,
+    "mouthLowerDownRight": 0,
+    "mouthPressLeft": 0,
+    "mouthPressRight": 0,
+    "mouthPucker": 0,
+    "mouthRight": 540,
+    "mouthRollLower": 0,
+    "mouthRollUpper": 0,
+    "mouthShrugLower": 0,
+    "mouthShrugUpper": 0,
+    "mouthSmileLeft": 306,
+    "mouthSmileRight": 306,
+    "mouthStretchLeft": 0,
+    "mouthStretchRight": 0,
+    "mouthUpperUpLeft": 18,
+    "mouthUpperUpRight": 18,
+    "noseSneerLeft": 378,
+    "noseSneerRight": 423,
+    "tongueOut": 0,
+    "restSmile": 612
    }
   }
  },
- "bytes": 11676980,
- "warnings": [],
+ "bytes": 12016332,
+ "warnings": [
+  "rest_r02.json has no ARKit weights; default kept"
+ ],
  "state": {
   "source": "Her head shape fitted by a parametric head model (GNM) to 20 frames of her real turnaround video; the nose outline is within 0.5 mm of her real profile",
-  "skin": "Her real skin, baked from the 20 turnaround frames with the microphone, boom and hair rejected and the purple room light taken out",
+  "skin": "Her real skin, final bake from the 20 turnaround frames: microphone, boom and hair rejected, purple room light taken out",
   "mouth": "28 teeth, gums and tongue built by Anyone3D from her real smile, closed and open frames, moving rigidly with the jaw (first fit: the lower front teeth still sit too high in her smile)",
-  "eyes": "Eyeballs with her real brown iris, stacked from sharp open-eye frames of her 720p stream; they follow her gaze",
+  "eyes": "Eyeballs with her real dark brown iris (brightness set from the measured iris-to-white ratio in her frames), a wet clear layer, and eyelashes that follow her blinks",
   "hair": "Hair grown on her scalp and matched to her real outline in the turnaround frames, drawn as strand cards",
   "body": "Shoulders and black top joined to the neck without a gap (arms still held out to the sides; hers rest on the desk)",
-  "smile": "Resting face = her real smile, fitted to 7 smile frames of her 720p stream",
+  "smile": "Resting face is relaxed with closed lips, as in her footage; the Smile button plays her real smile, fitted to 7 smile frames",
   "missing": [
-   "Eyelashes, a soft hairline, and the lower teeth position in the smile",
+   "A soft hairline and her copper hair colour",
+   "Lower teeth position in the smile, straighter upper row",
+   "Sharper brows and freckles; under-eye shading is still too dark",
    "Arms resting on the desk, her real neckline"
   ]
  }
