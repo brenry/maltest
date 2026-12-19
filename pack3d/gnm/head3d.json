@@ -21,14 +21,10 @@
  },
  "rest": {
   "weights": {
-   "mouthSmileLeft": 0.7,
-   "mouthSmileRight": 0.7,
-   "cheekSquintLeft": 0.4,
-   "cheekSquintRight": 0.4,
-   "jawOpen": 0.12
+   "restSmile": 0.3
   },
-  "source": "default warm smile (hc_build.py WARM)",
-  "note": "resting face = her warm smile; gaze level (eyeLook* 0, EyeL/EyeR identity)"
+  "source": "set at install by the lead",
+  "note": "resting face = relaxed neutral, lips closed, gaze level"
  },
  "restHead": {
   "eyesMid": [
@@ -850,7 +846,7 @@
   "eyes": "Rebuilt from her frames: warm brown iris with a darker rim under a separate clear cornea, pupil centred, her almond lid shape, a blink that closes fully, and shaped mascara lashes that curl up from the upper lid",
   "hair": "Default: her photographed hair projected onto one smooth surface (edges beside her right cheek and ear are still torn). The button Strand hair switches to 70,000 single strands grown from her scalp and coloured from her photographs; that renderer is new, has not been checked in a browser yet, and switches itself off if it cannot draw",
   "body": "Shoulders, arms hanging at her sides and the black strap top, joined to the neck without a gap",
-  "smile": "Resting face is relaxed with closed lips, as in her footage; the Smile button plays her real smile, fitted to 7 smile frames",
+  "smile": "Resting face now carries a soft closed-lip smile (30% of her real smile shape); the Smile button plays her full real smile, fitted to 7 smile frames",
   "missing": [
    "Strand hair as the default once it has been seen to draw correctly; its colour is still darker than her copper red",
    "Her teeth from the close-up photo: the rebuilt set came out worse than the current one and is held back",
