@@ -73,6 +73,7 @@
     <button type="button" class="ghost" id="spin" aria-pressed="false" data-od-id="turntable-toggle">Turntable</button>
     <button type="button" class="ghost" id="wire" aria-pressed="false" data-od-id="mesh-toggle">Show mesh</button>
     <button type="button" class="ghost" id="skinT" aria-pressed="false" data-od-id="skin-toggle" title="Skin that scatters light, studio lighting and soft shadows. New and not yet checked in a browser: switch it off if it looks wrong.">Realistic skin light (new)</button>
+    <button type="button" class="ghost" id="hairT" aria-pressed="false" data-od-id="hair-toggle" title="70,000 single hair strands grown from her scalp instead of the photographed hair sheet. New and not yet checked in a browser: it switches itself off if it cannot draw.">Strand hair (new)</button>
     <span class="state num" id="stats" data-od-id="viewer-stats"></span>
   </div>
 
@@ -103,7 +104,7 @@ const RAD = Math.PI / 180;
 const stage = $('stage'), canvas = $('view');
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const q = new URLSearchParams(location.search);
-const BUILD = '3332d142';   // stamp of the installed head file, so a new build is never hidden by the browser cache
+const BUILD = '0cfa5efb';   // stamp of the installed head file, so a new build is never hidden by the browser cache
 document.getElementById('checkImg').src = './pack3d/gnm/compare.jpg?b=' + BUILD;
 const SOURCES = ['./pack3d/gnm/mallory.glb?b=' + BUILD, './pack3d/head/mallory.glb'];   // the GNM head first; the older head only if that file is missing
 
@@ -474,6 +475,7 @@ async function boot() {
   });
   if (head) headRest = head.quaternion.clone();
   if (neck) neckRest = neck.quaternion.clone();
+  if (hair.on) startStrands();   // only with ?hair=strands, while the rig is still at rest
   const box = new THREE.Box3().setFromObject(gltf.scene); const c = box.getCenter(new THREE.Vector3()); const s = box.getSize(new THREE.Vector3());
   orbit.target.copy(c); orbit.dist = Math.max(0.4, Math.max(s.x, s.y) * 2.35); orbit.min = orbit.dist * 0.5; orbit.max = orbit.dist * 2.2; placeCamera();
   if (head && s.y > 0.55) {                               // a body is attached: open on head and shoulders, centred on her face (zooming out still shows all of her)
@@ -580,7 +582,8 @@ function frame(now) {
   if (spin && !reduce) orbit.yaw = 70 * Math.sin(t * 0.35);
   placeCamera();
   if (skinActive) renderSkin(); else renderer.render(scene, camera);
-  if (((now / 500) | 0) !== frame.tick) { frame.tick = (now / 500) | 0; $('stats').textContent = Math.round(tris).toLocaleString('en') + ' triangles, ' + morphNames.length + ' face shapes'; }
+  if (hair.h) hairWatch(now);
+  if (((now / 500) | 0) !== frame.tick) { frame.tick = (now / 500) | 0; $('stats').textContent = Math.round(tris).toLocaleString('en') + ' triangles, ' + morphNames.length + ' face shapes' + (hair.note ? '. ' + hair.note : ''); }
 }
 let gsFrames = 0, gsBlack = 0;
 function renderSkin() {   // the skin render, guarded: any failure switches to the old look and the frame is drawn again with it
@@ -609,6 +612,47 @@ $('wire').addEventListener('click', () => {
 });
 const force = {};
 window.malloryViewer = { force, orbit, setMode, get mode() { return mode; }, get morphNames() { return morphNames; }, w };
+
+// ---- strand hair: only with ?hair=strands. Falls back to the photographed hair sheet if WebGL2 is missing, a file does not load,
+// the shader does not compile, or 60 frames average over 40 ms (first at full quality, then at reduced quality).
+const hair = { on: q.get('hair') === 'strands', h: null, note: '', n: 0, sum: 0, last: 0, failed: '' };
+if (hair.on) {
+  hair.note = 'Hair: loading strands';
+  const prevOnShaderError = renderer.debug.onShaderError;               // the skin code's handler (?skin=1) keeps working for its own programs
+  renderer.debug.onShaderError = (gl, program, vs, fs) => {
+    let mine = false; try { mine = (gl.getShaderSource(vs) + gl.getShaderSource(fs)).includes('HW_STRANDS'); } catch (e) { /* context lost */ }
+    if (!mine && prevOnShaderError) return prevOnShaderError(gl, program, vs, fs);
+    if (mine) hair.failed = 'the strand shader did not compile';
+    try { console.error('THREE.WebGLProgram: shader error\n' + gl.getProgramInfoLog(program) + '\n' + gl.getShaderInfoLog(vs) + '\n' + gl.getShaderInfoLog(fs)); } catch (e) { /* context lost */ }
+  };
+}
+function startStrands() {
+  if (!head) return hairOff('no Head node');
+  if (!renderer.capabilities.isWebGL2) return hairOff('WebGL2 is missing');
+  head.parent.updateWorldMatrix(true, false); head.updateMatrixWorld(true);
+  const headRestWorld = head.matrixWorld.clone();                       // taken now: the clip turns the head once frames run
+  import('./app/strands.js')
+    .then((m) => m.attachStrands({ THREE, scene, headNode: head, url: './pack3d/gnm/strands.bin?b=' + BUILD, siteFrame: './pack3d/gnm/site_frame.json?b=' + BUILD,
+      options: { renderer, headRestWorld, quality: q.get('strandq') === 'reduced' ? 'reduced' : 'full', sway: q.has('sway') } }))
+    .then((h) => { hair.h = h; hair.n = 0; hair.sum = 0; hair.last = 0; hair.note = 'Hair: strands (' + h.quality + ', measuring)'; window.malloryViewer.strands = h; })
+    .catch((e) => hairOff('not loaded: ' + ((e && e.message) || e)));
+}
+function hairOff(why) {
+  if (hair.h) { hair.h.dispose(); hair.h = null; window.malloryViewer.strands = null; }
+  hair.note = 'Hair: photographed sheet (strands off: ' + why + ')'; console.warn('strand hair off:', why);
+}
+function hairWatch(now) {
+  const h = hair.h;
+  if (hair.failed || h.checkProgram(renderer) === 'failed') return hairOff(hair.failed || 'the strand shader did not compile');
+  if (hair.n >= 63) return;
+  if (hair.last && now - hair.last < 1000) { hair.n++; if (hair.n > 3) hair.sum += now - hair.last; }   // frames 1-3 (upload, compile) not counted; a hidden tab is not counted
+  hair.last = now;
+  if (hair.n < 63) return;
+  const avg = hair.sum / 60;
+  if (avg <= 40) hair.note = 'Hair: strands (' + h.quality + ', ' + avg.toFixed(0) + ' ms a frame)';
+  else if (h.quality === 'full') { h.setQuality('reduced'); hair.n = 0; hair.sum = 0; hair.last = 0; hair.note = 'Hair: strands (reduced: full took ' + avg.toFixed(0) + ' ms a frame)'; }
+  else hairOff('too slow, ' + avg.toFixed(0) + ' ms a frame');
+}
 Object.defineProperties(window.malloryViewer, { skinActive: { get: () => skinActive }, skinFail: { get: () => skinFail } });
 if (SKIN_ON) Object.assign(window.malloryViewer, { skin: SKIN, light: LIGHT, skinState, gsPatchShader, revertSkin, applySkin() {   // re-apply the material and light fields of SKIN / LIGHT after a live edit
   if (!skinActive) return;
@@ -621,6 +665,7 @@ if (SKIN_ON) Object.assign(window.malloryViewer, { skin: SKIN, light: LIGHT, ski
 } });
 boot();
 
+{ const b = document.getElementById('hairT'); if (b) { const on = new URLSearchParams(location.search).get('hair') === 'strands'; b.setAttribute('aria-pressed', String(on)); b.onclick = () => { const u = new URL(location.href); if (on) u.searchParams.delete('hair'); else u.searchParams.set('hair', 'strands'); location.href = u.toString(); }; } }
 { const b = document.getElementById('skinT'); if (b) { const on = new URLSearchParams(location.search).get('skin') === '1'; b.setAttribute('aria-pressed', String(on)); b.onclick = () => { const u = new URL(location.href); if (on) u.searchParams.delete('skin'); else u.searchParams.set('skin', '1'); location.href = u.toString(); }; } }
 </script>
 </body>

@@ -20,9 +20,15 @@
   "rms_mm": 3.4187094546877415
  },
  "rest": {
-  "weights": {},
-  "source": "set at install by the lead",
-  "note": "resting face = relaxed neutral, lips closed, gaze level"
+  "weights": {
+   "mouthSmileLeft": 0.7,
+   "mouthSmileRight": 0.7,
+   "cheekSquintLeft": 0.4,
+   "cheekSquintRight": 0.4,
+   "jawOpen": 0.12
+  },
+  "source": "default warm smile (hc_build.py WARM)",
+  "note": "resting face = her warm smile; gaze level (eyeLook* 0, EyeL/EyeR identity)"
  },
  "restHead": {
   "eyesMid": [
@@ -280,10 +286,10 @@
    "source": "hair_hx_t7.glb :: HairSheet"
   },
   "Body": {
-   "vertices": 10682,
-   "triangles": 19674,
+   "vertices": 10041,
+   "triangles": 17409,
    "morphs": 0,
-   "source": "body.glb :: Body"
+   "source": "body_v3.glb :: Body"
   },
   "Lashes": {
    "vertices": 612,
@@ -306,7 +312,7 @@
   "morphs": "nearest-4 GNM vertex delta transfer (all 52)"
  },
  "hairbody": {
-  "source": "body.glb",
+  "source": "body_v3.glb",
   "frame": "site",
   "meshes": [
    [
@@ -681,7 +687,7 @@
    }
   }
  },
- "bytes": 10368484,
+ "bytes": 10454568,
  "warnings": [
   "rest_r11.json has no ARKit weights; default kept"
  ],
@@ -839,18 +845,18 @@
  },
  "state": {
   "source": "Her head shape fitted by a parametric head model (GNM) to 20 frames of her real turnaround video; the nose outline is within 0.5 mm of her real profile",
-  "skin": "Her real skin, baked from the 20 turnaround frames and cleaned of baked shadows and seams, with fine pores and freckles projected from sharpened copies of her own frames (OpenArt), her eye makeup (dark upper lash line with a small wing, soft lower line, darker lashes), defined brows, and surface relief and shine maps. The button 'Realistic skin light' switches on skin that scatters light (warm shadow edges, light through ears and nostrils), studio lighting and soft shadows; it is new and has not been checked in a browser yet",
+  "skin": "Her real skin, baked from the 20 turnaround frames and cleaned of baked shadows and seams, with fine pores and freckles projected from sharpened copies of her own frames (OpenArt), her eye makeup (dark upper lash line with a small wing, soft lower line), defined brows, and surface relief and shine maps. The button Realistic skin light switches on skin that scatters light, studio lighting and soft shadows; it is new and has not been checked in a browser yet",
   "mouth": "32 teeth, gums, tongue and a dark mouth lining, built by Anyone3D from her real smile, closed and open frames and packed along her jaw arch; in her smile only the even upper row shows",
-  "eyes": "Rebuilt from her frames: warm brown iris with a darker rim under a separate clear cornea, pupil centred, her almond lid shape, a blink that closes fully, and a dense dark mascara lash band on the upper lid",
-  "hair": "Her photographed hair: sharpened copies of her own frames (front, three-quarter, profile) and 59 tracked 4K frames projected onto one smooth surface that follows her outline, so the strands and highlights are hers. Edges beside her right cheek are still rough and it ends at the shoulders",
-  "body": "Shoulders and black top joined to the neck without a gap (arms still held out to the sides; hers rest on the desk)",
+  "eyes": "Rebuilt from her frames: warm brown iris with a darker rim under a separate clear cornea, pupil centred, her almond lid shape, a blink that closes fully, and shaped mascara lashes that curl up from the upper lid",
+  "hair": "Default: her photographed hair projected onto one smooth surface (edges beside her right cheek and ear are still torn). The button Strand hair switches to 70,000 single strands grown from her scalp and coloured from her photographs; that renderer is new, has not been checked in a browser yet, and switches itself off if it cannot draw",
+  "body": "Shoulders, arms hanging at her sides and the black strap top, joined to the neck without a gap",
   "smile": "Resting face is relaxed with closed lips, as in her footage; the Smile button plays her real smile, fitted to 7 smile frames",
   "missing": [
-   "Strand hair (real fibres with roots, coloured from her photographs): renders well in Blender, page renderer in work",
-   "Her teeth from the close-up photo, and lower teeth when the mouth opens wide",
-   "Head shape refitted to her real stream footage",
-   "Arms resting on the desk, her real neckline",
-   "One soft eye highlight above the pupil"
+   "Strand hair as the default once it has been seen to draw correctly; its colour is still darker than her copper red",
+   "Her teeth from the close-up photo: the rebuilt set came out worse than the current one and is held back",
+   "Head shape refitted to her real stream footage: the first refit tore the mouth and is held back",
+   "Arms resting on the desk",
+   "A smaller, softer eye highlight"
   ]
  }
 }
