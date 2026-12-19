@@ -260,10 +260,10 @@
    }
   },
   "Hair": {
-   "vertices": 29472,
-   "triangles": 56000,
+   "vertices": 27026,
+   "triangles": 51246,
    "morphs": 0,
-   "source": "hair_hx_t3.glb :: HairSheet"
+   "source": "hair_hx_t6.glb :: HairSheet"
   },
   "Body": {
    "vertices": 10682,
@@ -301,7 +301,7 @@
    ]
   ],
   "also": {
-   "source": "hair_hx_t3.glb",
+   "source": "hair_hx_t6.glb",
    "frame": "gnm",
    "meshes": [
     [
@@ -667,16 +667,16 @@
    }
   }
  },
- "bytes": 10661352,
+ "bytes": 10353616,
  "warnings": [
-  "rest_r11.json has no ARKit weights; default kept"
+  "rest_r12.json has no ARKit weights; default kept"
  ],
  "state": {
   "source": "Her head shape fitted by a parametric head model (GNM) to 20 frames of her real turnaround video; the nose outline is within 0.5 mm of her real profile",
   "skin": "Her real skin, baked from the 20 turnaround frames and cleaned of baked shadows and seams, with fine pores and freckles projected from sharpened copies of her own frames (OpenArt), her eye makeup (dark upper lash line with a small wing, soft lower line, darker lashes), defined brows, and surface relief and shine maps",
   "mouth": "32 teeth, gums, tongue and a dark mouth lining, built by Anyone3D from her real smile, closed and open frames and packed along her jaw arch; in her smile only the even upper row shows",
   "eyes": "Eyeballs with her real dark brown iris (brightness set from the measured iris-to-white ratio in her frames), a wet clear layer, and eyelashes that follow her blinks",
-  "hair": "Her photographed hair: sharpened copies of her own frames (front, three-quarter, profile) projected onto one smooth surface that follows her outline, so the strands and highlights are hers. First version: edges are still torn around the ears and it ends at the shoulders",
+  "hair": "Her photographed hair: sharpened copies of her own frames (front, three-quarter, profile) and 59 tracked 4K frames projected onto one smooth surface that follows her outline, so the strands and highlights are hers. Edges beside her right cheek are still rough and it ends at the shoulders",
   "body": "Shoulders and black top joined to the neck without a gap (arms still held out to the sides; hers rest on the desk)",
   "smile": "Resting face is relaxed with closed lips, as in her footage; the Smile button plays her real smile, fitted to 7 smile frames",
   "missing": [
