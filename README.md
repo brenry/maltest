@@ -1,8 +1,10 @@
-# Mallory AI Companion (web)
+# Mallory (web)
 
-Live: https://brenry.github.io/maltest/
+Two pages:
 
-Mallory's AI companion, running in the web browser: her live face, built from her real footage, that talks in her
-cloned voice, lip-syncs, blinks and smiles, and that you can chat with.
+- **Mallory AI Companion (2D):** https://brenry.github.io/maltest/
+  Her live face from her real footage, talking in her cloned voice, with mic and chat.
+- **3D Mallory (work in progress):** https://brenry.github.io/maltest/mallory-3d.html
+  A real-time 3D model of her that you can turn with the mouse.
 
-This repository holds the built web app that the page serves.
+This repository holds the built web app that the pages serve.
