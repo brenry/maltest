@@ -95,7 +95,8 @@ const RAD = Math.PI / 180;
 const stage = $('stage'), canvas = $('view');
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const q = new URLSearchParams(location.search);
-const SOURCES = ['./pack3d/gnm/mallory.glb', './pack3d/head/mallory.glb'];   // the GNM head first; the older head only if that file is missing
+const BUILD = '6460c4a5';   // stamp of the installed head file, so a new build is never hidden by the browser cache
+const SOURCES = ['./pack3d/gnm/mallory.glb?b=' + BUILD, './pack3d/head/mallory.glb'];   // the GNM head first; the older head only if that file is missing
 
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
 renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2));
@@ -169,7 +170,7 @@ async function boot() {
   const box = new THREE.Box3().setFromObject(gltf.scene); const c = box.getCenter(new THREE.Vector3()); const s = box.getSize(new THREE.Vector3());
   orbit.target.copy(c); orbit.dist = Math.max(0.4, Math.max(s.x, s.y) * 2.35); orbit.min = orbit.dist * 0.5; orbit.max = orbit.dist * 2.2; placeCamera();
   const base = url.replace(/[^/]*$/, '');
-  [info, clip] = await Promise.all([json(base + 'head3d.json'), json('./pack3d/perf/capture.json')]);
+  [info, clip] = await Promise.all([json(base + 'head3d.json?b=' + BUILD), json('./pack3d/perf/capture.json')]);
   restW = (info && info.rest && info.rest.weights) || {};
   if (!clip || !clip.frames || morphNames.length < 20) setMode(has('mouthSmileLeft') || has('mouthSmile') ? 'smile' : 'still', true);
   $('load').hidden = true; $('hint').hidden = false;

@@ -206,6 +206,7 @@
    ]
   },
   "texture": false,
+  "corneaShell": false,
   "note": "eyeballs have no morphs; eyeLook* morphs on Face move the lids only; the page turns EyeL/EyeR (local +Z = forward)"
  },
  "meshes": {
@@ -214,17 +215,17 @@
    "triangles": 24820,
    "morphs": 53,
    "source": "GNM V4 fitted",
-   "texture": "skin_1001_2k.jpg"
+   "texture": "skin_1001_4k.png"
   },
   "EyeballL": {
-   "vertices": 771,
-   "triangles": 1512,
+   "vertices": 385,
+   "triangles": 744,
    "morphs": 0,
    "source": "GNM V4 fitted"
   },
   "EyeballR": {
-   "vertices": 771,
-   "triangles": 1512,
+   "vertices": 385,
+   "triangles": 744,
    "morphs": 0,
    "source": "GNM V4 fitted"
   },
@@ -252,7 +253,7 @@
  },
  "hairbody": null,
  "skin": {
-  "texture": "skin_1001_2k.jpg",
+  "texture": "skin_1001_4k.png",
   "size": 2048,
   "fallbackRGB": null,
   "uv": "GNM UDIM 1001 folded to 0..1, glTF v = 1 - v"
@@ -488,19 +489,17 @@
    }
   }
  },
- "bytes": 4655912,
+ "bytes": 4563364,
  "warnings": [],
  "state": {
   "source": "Her head shape fitted by a parametric head model (GNM) to 20 frames of her real turnaround video; the nose outline is within 0.5 mm of her real profile",
-  "skin": "Her real skin, baked from the 20 turnaround frames (first pass: her hair is still baked across her left cheek, and the eyelids are rough)",
+  "skin": "Her real skin, baked from the 20 turnaround frames with the microphone, boom and hair rejected and the purple room light taken out",
   "mouth": "Teeth and tongue of the head model as separate meshes (her own teeth are being built)",
-  "eyes": "Eyeballs as separate meshes, plain colours for now",
+  "eyes": "Eyeballs with her real iris picture, stacked from open-eye frames of her 720p stream",
   "smile": "Resting face = her real smile, fitted to 8 smile frames of her 720p stream",
   "missing": [
    "Her real teeth, gums and tongue",
-   "Hair, shoulders and clothes",
-   "Her real iris picture",
-   "Clean skin on her left cheek and neck"
+   "Hair, shoulders and clothes"
   ]
  }
 }
