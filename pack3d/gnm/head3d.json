@@ -303,7 +303,7 @@
  "sparse": {
   "thresholdMm": 0.02,
   "nonzeroPerMesh": {
-   "Face": 193641,
+   "Face": 193635,
    "TeethUpper": 0,
    "TeethLower": 148896,
    "Tongue": 116576
@@ -362,7 +362,7 @@
     "noseSneerLeft": 5733,
     "noseSneerRight": 5846,
     "tongueOut": 845,
-    "restSmile": 6695
+    "restSmile": 6689
    },
    "TeethUpper": {
     "browDownLeft": 0,
@@ -531,7 +531,7 @@
    }
   }
  },
- "bytes": 11108208,
+ "bytes": 11096020,
  "warnings": [],
  "state": {
   "source": "Her head shape fitted by a parametric head model (GNM) to 20 frames of her real turnaround video; the nose outline is within 0.5 mm of her real profile",
@@ -539,10 +539,10 @@
   "mouth": "28 teeth, gums and tongue built by Anyone3D from her real smile, closed and open frames, moving rigidly with the jaw (first fit: the lower front teeth still sit too high in her smile)",
   "eyes": "Eyeballs with her real iris picture, stacked from open-eye frames of her 720p stream; they follow her gaze",
   "hair": "Hair grown on her scalp and matched to her real outline in the turnaround frames, drawn as 42,000 strand-card triangles",
-  "smile": "Resting face = her real smile, fitted to 8 smile frames of her 720p stream",
+  "smile": "Resting face = her real smile, fitted to 7 smile frames of her 720p stream",
   "missing": [
    "Shoulders and clothes",
-   "Lower teeth position in the smile, and a dark mouth interior"
+   "A soft hairline, the lower teeth position in the smile, and a dark mouth interior"
   ]
  }
 }
