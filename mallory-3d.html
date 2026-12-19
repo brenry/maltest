@@ -95,7 +95,7 @@ const RAD = Math.PI / 180;
 const stage = $('stage'), canvas = $('view');
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const q = new URLSearchParams(location.search);
-const BUILD = '6460c4a5';   // stamp of the installed head file, so a new build is never hidden by the browser cache
+const BUILD = 'ef93ffaf';   // stamp of the installed head file, so a new build is never hidden by the browser cache
 const SOURCES = ['./pack3d/gnm/mallory.glb?b=' + BUILD, './pack3d/head/mallory.glb'];   // the GNM head first; the older head only if that file is missing
 
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });

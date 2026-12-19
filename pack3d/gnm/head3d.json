@@ -190,19 +190,19 @@
   "suggestedMaxPitchDeg": 20,
   "colours": {
    "sclera": [
-    0.93,
-    0.91,
-    0.88
+    0.8,
+    0.77,
+    0.72
    ],
    "iris": [
-    0.36,
-    0.42,
-    0.3
+    0.1,
+    0.13,
+    0.06
    ],
    "pupil": [
-    0.03,
-    0.03,
-    0.03
+    0.01,
+    0.01,
+    0.01
    ]
   },
   "texture": false,
@@ -230,26 +230,48 @@
    "source": "GNM V4 fitted"
   },
   "TeethUpper": {
-   "vertices": 1440,
-   "triangles": 2828,
+   "vertices": 7520,
+   "triangles": 14980,
    "morphs": 53,
-   "source": "GNM V4 fitted"
+   "morphTransfer": {
+    "nn_dist_mm_median": 1.9,
+    "nn_dist_mm_max": 7.96,
+    "mode": "rigid Kabsch per shape"
+   },
+   "source": "oral.glb :: Upper_gum, Upper_teeth"
   },
   "TeethLower": {
-   "vertices": 1440,
-   "triangles": 2828,
+   "vertices": 7520,
+   "triangles": 14980,
    "morphs": 53,
-   "source": "GNM V4 fitted"
+   "morphTransfer": {
+    "nn_dist_mm_median": 1.4,
+    "nn_dist_mm_max": 4.95,
+    "mode": "rigid Kabsch per shape"
+   },
+   "source": "oral.glb :: Lower_gum, Lower_teeth"
   },
   "Tongue": {
-   "vertices": 933,
-   "triangles": 1824,
+   "vertices": 3888,
+   "triangles": 7772,
    "morphs": 53,
-   "source": "GNM V4 fitted"
+   "morphTransfer": {
+    "nn_dist_mm_median": 2.36,
+    "nn_dist_mm_max": 6.94
+   },
+   "source": "oral.glb :: Tongue"
   }
  },
  "oral": {
-  "source": "GNM V4 teeth/gums/tongue, vertex colours"
+  "source": "oral.glb",
+  "json": "oral.json",
+  "frame": "gnm",
+  "replaced": [
+   "TeethLower",
+   "TeethUpper",
+   "Tongue"
+  ],
+  "morphs": "nearest-4 GNM vertex delta transfer (all 52)"
  },
  "hairbody": null,
  "skin": {
@@ -263,8 +285,8 @@
   "nonzeroPerMesh": {
    "Face": 193641,
    "TeethUpper": 0,
-   "TeethLower": 48286,
-   "Tongue": 29411
+   "TeethLower": 148896,
+   "Tongue": 116576
   },
   "perMorph": {
    "Face": {
@@ -383,9 +405,9 @@
     "browInnerUp": 0,
     "browOuterUpLeft": 0,
     "browOuterUpRight": 0,
-    "cheekPuff": 1440,
-    "cheekSquintLeft": 1440,
-    "cheekSquintRight": 1440,
+    "cheekPuff": 4480,
+    "cheekSquintLeft": 4480,
+    "cheekSquintRight": 4480,
     "eyeBlinkLeft": 0,
     "eyeBlinkRight": 0,
     "eyeLookDownLeft": 0,
@@ -396,41 +418,41 @@
     "eyeLookOutRight": 0,
     "eyeLookUpLeft": 0,
     "eyeLookUpRight": 0,
-    "eyeSquintLeft": 423,
-    "eyeSquintRight": 656,
+    "eyeSquintLeft": 1510,
+    "eyeSquintRight": 2411,
     "eyeWideLeft": 0,
     "eyeWideRight": 0,
-    "jawForward": 1440,
-    "jawLeft": 1440,
-    "jawOpen": 1440,
-    "jawRight": 1440,
-    "mouthClose": 1440,
-    "mouthDimpleLeft": 1440,
-    "mouthDimpleRight": 1440,
-    "mouthFrownLeft": 1440,
-    "mouthFrownRight": 1440,
-    "mouthFunnel": 1440,
-    "mouthLeft": 1440,
-    "mouthLowerDownLeft": 1440,
-    "mouthLowerDownRight": 1440,
-    "mouthPressLeft": 1361,
-    "mouthPressRight": 1364,
-    "mouthPucker": 1440,
-    "mouthRight": 1440,
-    "mouthRollLower": 1439,
-    "mouthRollUpper": 65,
-    "mouthShrugLower": 1440,
-    "mouthShrugUpper": 1226,
-    "mouthSmileLeft": 1440,
-    "mouthSmileRight": 1438,
-    "mouthStretchLeft": 1440,
-    "mouthStretchRight": 1440,
-    "mouthUpperUpLeft": 1437,
-    "mouthUpperUpRight": 1439,
-    "noseSneerLeft": 1439,
-    "noseSneerRight": 1439,
-    "tongueOut": 1440,
-    "restSmile": 1440
+    "jawForward": 4480,
+    "jawLeft": 4480,
+    "jawOpen": 4480,
+    "jawRight": 4480,
+    "mouthClose": 4480,
+    "mouthDimpleLeft": 4480,
+    "mouthDimpleRight": 4480,
+    "mouthFrownLeft": 4480,
+    "mouthFrownRight": 4480,
+    "mouthFunnel": 4480,
+    "mouthLeft": 4480,
+    "mouthLowerDownLeft": 4480,
+    "mouthLowerDownRight": 4480,
+    "mouthPressLeft": 4222,
+    "mouthPressRight": 4166,
+    "mouthPucker": 4480,
+    "mouthRight": 4480,
+    "mouthRollLower": 4466,
+    "mouthRollUpper": 0,
+    "mouthShrugLower": 4480,
+    "mouthShrugUpper": 2210,
+    "mouthSmileLeft": 4480,
+    "mouthSmileRight": 4471,
+    "mouthStretchLeft": 4480,
+    "mouthStretchRight": 4480,
+    "mouthUpperUpLeft": 4480,
+    "mouthUpperUpRight": 4480,
+    "noseSneerLeft": 4480,
+    "noseSneerRight": 4480,
+    "tongueOut": 4480,
+    "restSmile": 4480
    },
    "Tongue": {
     "browDownLeft": 0,
@@ -438,9 +460,9 @@
     "browInnerUp": 0,
     "browOuterUpLeft": 0,
     "browOuterUpRight": 0,
-    "cheekPuff": 933,
-    "cheekSquintLeft": 874,
-    "cheekSquintRight": 901,
+    "cheekPuff": 3886,
+    "cheekSquintLeft": 3357,
+    "cheekSquintRight": 3447,
     "eyeBlinkLeft": 0,
     "eyeBlinkRight": 0,
     "eyeLookDownLeft": 0,
@@ -451,55 +473,55 @@
     "eyeLookOutRight": 0,
     "eyeLookUpLeft": 0,
     "eyeLookUpRight": 0,
-    "eyeSquintLeft": 21,
-    "eyeSquintRight": 72,
+    "eyeSquintLeft": 0,
+    "eyeSquintRight": 3,
     "eyeWideLeft": 0,
     "eyeWideRight": 0,
-    "jawForward": 933,
-    "jawLeft": 933,
-    "jawOpen": 933,
-    "jawRight": 933,
-    "mouthClose": 931,
-    "mouthDimpleLeft": 807,
-    "mouthDimpleRight": 811,
-    "mouthFrownLeft": 916,
-    "mouthFrownRight": 928,
-    "mouthFunnel": 926,
-    "mouthLeft": 933,
-    "mouthLowerDownLeft": 903,
-    "mouthLowerDownRight": 907,
-    "mouthPressLeft": 730,
-    "mouthPressRight": 705,
-    "mouthPucker": 933,
-    "mouthRight": 933,
-    "mouthRollLower": 923,
+    "jawForward": 3888,
+    "jawLeft": 3888,
+    "jawOpen": 3888,
+    "jawRight": 3888,
+    "mouthClose": 3660,
+    "mouthDimpleLeft": 2898,
+    "mouthDimpleRight": 3095,
+    "mouthFrownLeft": 3843,
+    "mouthFrownRight": 3779,
+    "mouthFunnel": 3876,
+    "mouthLeft": 3888,
+    "mouthLowerDownLeft": 3471,
+    "mouthLowerDownRight": 3572,
+    "mouthPressLeft": 2660,
+    "mouthPressRight": 2427,
+    "mouthPucker": 3885,
+    "mouthRight": 3888,
+    "mouthRollLower": 3488,
     "mouthRollUpper": 0,
-    "mouthShrugLower": 932,
-    "mouthShrugUpper": 491,
-    "mouthSmileLeft": 933,
-    "mouthSmileRight": 933,
-    "mouthStretchLeft": 927,
-    "mouthStretchRight": 926,
-    "mouthUpperUpLeft": 893,
-    "mouthUpperUpRight": 901,
-    "noseSneerLeft": 890,
-    "noseSneerRight": 900,
-    "tongueOut": 933,
-    "restSmile": 933
+    "mouthShrugLower": 3748,
+    "mouthShrugUpper": 1329,
+    "mouthSmileLeft": 3886,
+    "mouthSmileRight": 3885,
+    "mouthStretchLeft": 3878,
+    "mouthStretchRight": 3616,
+    "mouthUpperUpLeft": 3478,
+    "mouthUpperUpRight": 3494,
+    "noseSneerLeft": 3425,
+    "noseSneerRight": 3386,
+    "tongueOut": 3888,
+    "restSmile": 3888
    }
   }
  },
- "bytes": 4563364,
+ "bytes": 8675144,
  "warnings": [],
  "state": {
   "source": "Her head shape fitted by a parametric head model (GNM) to 20 frames of her real turnaround video; the nose outline is within 0.5 mm of her real profile",
   "skin": "Her real skin, baked from the 20 turnaround frames with the microphone, boom and hair rejected and the purple room light taken out",
-  "mouth": "Teeth and tongue of the head model as separate meshes (her own teeth are being built)",
-  "eyes": "Eyeballs with her real iris picture, stacked from open-eye frames of her 720p stream",
+  "mouth": "28 teeth, gums and tongue built by Anyone3D from her real smile, closed and open frames, moving rigidly with the jaw (first fit: the lower front teeth still sit too high in her smile)",
+  "eyes": "Eyeballs with her real iris picture, stacked from open-eye frames of her 720p stream; they follow her gaze",
   "smile": "Resting face = her real smile, fitted to 8 smile frames of her 720p stream",
   "missing": [
-   "Her real teeth, gums and tongue",
-   "Hair, shoulders and clothes"
+   "Hair, shoulders and clothes",
+   "Lower teeth position in the smile, and a dark mouth interior"
   ]
  }
 }
